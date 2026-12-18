@@ -1,0 +1,14 @@
+# Send only runtime files to the build context.
+**
+!requirements.txt
+!LICENSE
+!src/
+!src/**/*.py
+!frontend/
+!frontend/*.html
+!frontend/static/
+!frontend/static/*.js
+!frontend/static/*.css
+!frontend/static/marked.LICENSE.md
+!scripts/
+!scripts/*.py

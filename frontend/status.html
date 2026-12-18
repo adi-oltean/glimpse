@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rec — Pipeline Status</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .status-page { max-width: 800px; margin: 40px auto; padding: 0 24px; }
+    .stage-card { background: rgba(255,255,255,0.03); border-radius: 6px; padding: 10px 14px; margin-bottom: 8px; border: none; border-left: 3px solid transparent; }
+    .stage-card.card-idle { border-left-color: var(--purple); }
+    .stage-card.card-running { border-left-color: var(--accent); }
+    .stage-card.card-completed { border-left-color: var(--green); }
+    .stage-card.card-failed { border-left-color: var(--red); }
+    .stage-card.card-warning { border-left-color: var(--yellow); }
+    .stage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .stage-name { font-weight: 600; font-size: 15px; }
+    .stage-state { padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+    .state-idle { background: #2d1f3f; color: var(--purple); }
+    .state-running { background: #1f3a5f; color: var(--accent); }
+    .state-completed { background: #1a4d2e; color: var(--green); }
+    .state-failed { background: #3d1f1f; color: var(--red); }
+    .state-warning { background: #3d3a1f; color: var(--yellow); }
+    .progress-bar { height: 10px; background: var(--bg3); border-radius: 5px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; border-radius: 5px; transition: width 0.5s; }
+    .progress-idle { background: var(--purple); }
+    .progress-running { background: linear-gradient(90deg, var(--accent), #3fb950); }
+    .progress-completed { background: var(--green); }
+    .progress-failed { background: var(--red); }
+    .progress-warning { background: var(--yellow); }
+    .stage-detail { font-size: 13px; color: var(--text2); }
+    .stage-detail span { color: var(--text); }
+    .ts-info { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 24px; }
+    .ts-info .label { color: var(--text2); font-size: 13px; }
+    .ts-info .value { color: var(--text); font-weight: 600; font-size: 15px; }
+    .back-link { display: inline-block; margin-bottom: 16px; font-size: 13px; }
+    .last-updated { font-size: 12px; color: var(--text2); margin-top: 16px; }
+    /* Service-status pill: green when online, red when offline. */
+    .svc-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .svc-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .svc-online { background: #1a4d2e; color: var(--green); }
+    .svc-online .dot { background: var(--green); }
+    .svc-offline { background: #3d1f1f; color: var(--red); }
+    .svc-offline .dot { background: var(--red); }
+    /* Banner shown when Typesense is unreachable. The page can render
+       without Typesense (StateDB still works) but search/list pages
+       will be broken until it comes back, so call it out loudly. */
+    .ts-offline-banner { background: #3d1f1f; border: 1px solid var(--red); border-radius: 6px;
+                         padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: var(--text); }
+    .ts-offline-banner strong { color: var(--red); }
+    .ts-offline-banner code { background: var(--bg); padding: 1px 6px; border-radius: 3px; font-family: monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="status-page">
+    <a href="/" style="font-size:13px;color:var(--text2)">Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/status" style="font-size:13px;color:var(--text2)">Pipeline Status</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/costs" style="font-size:13px;color:var(--text2)">Costs</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/perf" style="font-size:13px;color:var(--text2)">Performance Log</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/stuck" style="font-size:13px;color:var(--text2)">Stuck Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/statedb" style="font-size:13px;color:var(--text2)">StateDB Monitor</a>
+    <h1 style="font-size:22px;margin-bottom:24px">Pipeline Status</h1>
+    <div id="status-content"><div class="loading">Loading status...</div></div>
+    <div class="last-updated" id="last-updated"></div>
+  </div>
+  <script>
+    async function loadStatus() {
+      try {
+        const resp = await fetch('/api/status');
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        render(data);
+      } catch (e) {
+        document.getElementById('status-content').innerHTML = `<div class="loading">Failed to load status: ${e.message}<br><br><a href="/api/status">Try API directly</a></div>`;
+      }
+    }
+
+    const stageTooltips = {
+      'sync': 'Pulls candidates, applications, resumes, and rejection details from Greenhouse API',
+      'text_extraction': 'Extracts raw text from PDF/DOCX resumes into cvs-txt/ (fast, no AI)',
+      'md_conversion': 'Converts raw text to formatted Markdown using AI (one Claude call per resume)',
+      'enrichment': 'Extracts skills, schools, companies, headline, and intern status from resumes using AI',
+      'evaluation': 'Runs 5 AI agents (3 advocates + 2 screeners) on each candidate, blind + non-blind',
+      'preference_learning': 'Analyzes your Greenhouse rejection history to learn what you value and reject',
+      'rehydration': 'Rebuilds the Typesense search index from candidate YAML files',
+      'indexing': 'Continuously upserts new/changed candidates into Typesense search index',
+    };
+
+    function renderSparkline(data, state, remaining, failed) {
+      if (!data || data.length === 0) {
+        // No sparkline data — render flat baseline like other idle stages
+        data = new Array(48).fill(0);
+      }
+      const w = 200, h = 16;
+      const max = Math.max(...data, 1);
+      const n = data.length;
+      const hoursPerBucket = 0.5;
+      const totalHours = n * hoursPerBucket;
+
+      // Build tooltip: show time offset for each bucket
+      const peakVal = Math.max(...data);
+      const peakIdx = data.indexOf(peakVal);
+      const peakHoursAgo = ((n - 1 - peakIdx) * hoursPerBucket).toFixed(1);
+      const tooltipText = `24h activity (30min buckets) | Peak: ${peakVal} at -${peakHoursAgo}h`;
+
+      // Build colored line segments
+      let segments = '';
+      for (let i = 0; i < n - 1; i++) {
+        const x1 = (i / (n - 1)) * w;
+        const y1 = h - (data[i] / max) * (h - 2) - 1;
+        const x2 = ((i + 1) / (n - 1)) * w;
+        const y2 = h - (data[i + 1] / max) * (h - 2) - 1;
+
+        let color;
+        if (data[i] > 0 && data[i + 1] > 0) {
+          color = remaining === 0 ? '#3fb950' : '#58a6ff';  // green=done, blue=running
+        } else if (data[i] === 0 && data[i + 1] === 0) {
+          color = (remaining > 0 && failed > 0) ? '#f85149' : '#484f58';  // red only if errors+remaining, else gray
+        } else {
+          color = '#58a6ff';  // transition
+        }
+
+        segments += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>`;
+      }
+
+      // Invisible hover rectangles per bucket with title tooltips
+      let hovers = '';
+      const bw = w / n;
+      for (let i = 0; i < n; i++) {
+        const hoursAgo = ((n - 1 - i) * hoursPerBucket).toFixed(1);
+        const label = data[i] > 0 ? `${data[i]} items, -${hoursAgo}h ago` : `-${hoursAgo}h ago (idle)`;
+        hovers += `<rect x="${(i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${h}" fill="transparent"><title>${label}</title></rect>`;
+      }
+
+      return `<svg width="${w}" height="${h}" style="vertical-align:middle">
+        ${segments}
+        ${hovers}
+      </svg>`;
+    }
+
+    function formatLatency(ms) {
+      if (ms >= 60000) return (ms / 60000).toFixed(1) + 'min';
+      if (ms >= 1000) return (ms / 1000).toFixed(1) + 's';
+      return Math.round(ms) + 'ms';
+    }
+
+    function stageHtml(s, name) {
+      const done = (s.processed_items || 0);
+      const failed = (s.failed_items || 0);
+      const remaining = (s.remaining || 0);  // strictly unprocessed, from StateDB
+      const ineligible = (s.ineligible || 0);
+      const blocked = (s.blocked || 0);
+      const pct = s.total_items > 0 ? Math.round(done / s.total_items * 100) : (s.state === 'completed' ? 100 : Math.round(s.progress));
+      let ds, dl;
+      if (done === 0 && failed === 0 && remaining === 0) {
+        ds = 'idle'; dl = 'not started';
+      } else if (remaining === 0) {
+        ds = failed > 0 ? 'warning' : 'completed';
+        dl = failed > 0 ? 'done with failures' : 'waiting for new data';
+      } else {
+        ds = 'running'; dl = `${remaining} remaining`;
+      }
+      if (s.last_error) { ds = 'warning'; }
+      const tooltip = stageTooltips[name] || '';
+      const sparkData = (window._sparklines || {})[name] || [];
+      const sparkSvg = renderSparkline(sparkData, ds, remaining, failed);
+      const statsText = [
+        s.total_items > 0 ? `${done}/${s.total_items}` : '',
+        pct > 0 ? `${pct}%` : '',
+        failed > 0 ? `<span style="color:var(--red)">${failed} failed</span>` : '',
+      ].filter(Boolean).join(' · ');
+
+      return `<div class="stage-card card-${ds}" style="padding:8px 14px;margin-bottom:4px;cursor:pointer" onclick="toggleStageDetail('${name}')">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-weight:600;font-size:13px;min-width:110px" title="${tooltip}">${name}</span>
+            <span style="font-size:11px;color:var(--text2)">${statsText}</span>
+            <span class="stage-state state-${ds}" style="padding:1px 6px;font-size:10px">${dl}</span>
+            ${s.last_error ? `<span style="color:var(--red);font-size:10px" title="${s.last_error}">err</span>` : ''}
+          </div>
+          ${sparkSvg}
+        </div>
+        <div id="detail-${name}" style="display:${_expandedStages.has(name) ? 'block' : 'none'};margin-top:8px;border-top:1px solid var(--border);padding-top:8px"></div>
+      </div>`;
+    }
+
+    async function loadAgentCrews() {
+      try {
+        const resp = await fetch('/api/agent-crews');
+        return (await resp.json()).sets || [];
+      } catch (e) { return []; }
+    }
+
+    function render(data) {
+      let html = '';
+
+      // Service status row — Typesense + StateDB are the two
+      // out-of-process dependencies. Each is a colored pill so a
+      // glance tells you whether the system is healthy.
+      const sdb = window._statedbHealth || {};
+      const tsOnline = !!data.typesense_ready;
+      const sdbOnline = !!sdb.ok;
+      html += `<div style="display:flex;gap:12px;margin-bottom:12px;font-size:13px;flex-wrap:wrap;align-items:center">
+        <span class="svc-pill ${tsOnline ? 'svc-online' : 'svc-offline'}" title="Typesense search engine">
+          <span class="dot"></span>Typesense ${tsOnline ? 'online' : 'offline'}
+          ${tsOnline && data.typesense_documents ? ` · ${data.typesense_documents.toLocaleString()} indexed` : ''}
+        </span>
+        <span class="svc-pill ${sdbOnline ? 'svc-online' : 'svc-offline'}" title="In-memory state database">
+          <span class="dot"></span>StateDB ${sdbOnline ? 'online' : 'offline'}
+          ${sdbOnline && sdb.candidates ? ` · ${sdb.candidates.toLocaleString()} candidates` : ''}
+          ${sdbOnline && sdb.memory_mb ? ` · ${sdb.memory_mb}MB` : ''}
+          ${sdbOnline && sdb.uptime_s ? ` · up ${Math.round(sdb.uptime_s / 60)}min` : ''}
+        </span>
+        ${window._diagnostics ? `<span style="font-size:12px;color:var(--text2)">Workers: <strong style="color:var(--text)">${window._diagnostics.total_allocated || 0} allocated</strong>${window._diagnostics.stale_count > 0 ? ` <span class="bad">(${window._diagnostics.stale_count} stale!)</span>` : ' <span class="good">(healthy)</span>'}</span>` : ''}
+      </div>`;
+
+      // Loud banner when Typesense is unreachable. The status page
+      // itself only depends on StateDB, so it stays usable — but the
+      // candidate list, search, and detail pages will all be broken
+      // until Typesense is restarted. Tell the operator how to fix it.
+      if (!tsOnline) {
+        html += `<div class="ts-offline-banner">
+          <strong>Typesense is offline.</strong> Search, the candidate list,
+          and the detail pages will not work until it is restarted.
+          On this host, run <code>docker start typesense</code>.
+        </div>`;
+      }
+
+      // Store sparkline data for rendering
+      window._sparklines = data.sparklines || {};
+
+      // Pipeline stages — compact
+      const stages = data.pipeline || {};
+      const stageOrder = ['sync', 'text_extraction', 'md_conversion', 'enrichment', 'pre-screen', 'screening', 'evaluation', 'ranking', 'indexing'];
+
+      for (const name of stageOrder) {
+        const s = stages[name] || { name, state: 'idle', progress: 0, message: '', current_item: '', total_items: 0, processed_items: 0 };
+        // Stale detection
+        if (s.state === 'running' && data.last_updated) {
+          if (Date.now() - new Date(data.last_updated).getTime() > 5 * 60 * 1000) s.state = 'failed';
+        }
+        html += stageHtml(s, s.name || name);
+      }
+
+      // Agent sets section
+      if (window._agentCrews && window._agentCrews.length) {
+        html += `<h2 style="font-size:14px;color:var(--text2);margin:20px 0 10px;text-transform:uppercase;letter-spacing:0.5px">Agent Crews</h2>`;
+        for (const set of window._agentCrews) {
+          html += `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span style="font-weight:600;font-size:13px">${set.name}</span>
+              ${set.parent ? `<span style="font-size:11px;color:var(--text2)">← ${set.parent}</span>` : ''}
+            </div>
+            ${set.description ? `<div style="font-size:11px;color:var(--text2);margin-bottom:6px">${set.description}</div>` : ''}
+            <div style="display:flex;flex-wrap:wrap;gap:4px">
+              ${set.agents.map(a => `<span style="display:inline-block;padding:2px 6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:10px;font-family:monospace">${a} <span style="color:var(--accent)">${set.agent_hashes[a] || '?'}</span></span>`).join('')}
+            </div>
+          </div>`;
+        }
+      }
+
+      // Experiments section
+      if (window._experiments && window._experiments.length) {
+        html += `<h2 style="font-size:14px;color:var(--text2);margin:20px 0 10px;text-transform:uppercase;letter-spacing:0.5px">Experiments</h2>`;
+        for (const exp of window._experiments) {
+          const s = exp.summary || {};
+          const conclusionColor = s.avg_score_diff < 1.0 ? 'var(--green)' : s.avg_score_diff < 2.0 ? 'var(--yellow)' : 'var(--red)';
+          html += `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span style="font-weight:600;font-size:13px">${exp.primary_model || '?'} vs ${exp.reference_model || '?'}</span>
+              <span style="font-size:11px;color:var(--text2)">${exp.total_candidates || 0} candidates</span>
+            </div>
+            ${s.conclusion ? `<div style="font-size:12px;color:${conclusionColor};margin-bottom:4px">${s.conclusion}</div>` : ''}
+            <div style="font-size:11px;color:var(--text2);display:flex;gap:12px">
+              ${s.avg_score_diff !== undefined ? `<span>Avg diff: <strong>${s.avg_score_diff}</strong></span>` : ''}
+              ${s.tier_agreement_pct !== undefined ? `<span>Tier agree: <strong>${s.tier_agreement_pct}%</strong></span>` : ''}
+              ${exp.timestamp ? `<span>${new Date(exp.timestamp).toLocaleString()}</span>` : ''}
+            </div>
+          </div>`;
+        }
+      }
+
+      // Cost breakdown moved to /costs page
+
+      // Only do full render on first load. After that, update in place.
+      const container = document.getElementById('status-content');
+      if (!container.dataset.initialized) {
+        container.innerHTML = html;
+        container.dataset.initialized = 'true';
+      } else {
+        // Update each stage card without destroying detail panels
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        const oldCards = container.querySelectorAll('.stage-card');
+        const newCards = tempDiv.querySelectorAll('.stage-card');
+        newCards.forEach((newCard, idx) => {
+          if (oldCards[idx]) {
+            // Preserve the detail panel
+            const oldDetail = oldCards[idx].querySelector('[id^="detail-"]');
+            const newDetail = newCard.querySelector('[id^="detail-"]');
+            if (oldDetail && newDetail) {
+              newCard.replaceChild(oldDetail, newDetail);
+            }
+            oldCards[idx].replaceWith(newCard);
+          }
+        });
+      }
+      document.getElementById('last-updated').textContent = `Last updated: ${new Date().toLocaleString()}`;
+
+      // Refresh detail data for expanded stages (without flicker)
+      for (const name of _expandedStages) {
+        loadStageDetail(name);
+      }
+    }
+
+    const _expandedStages = new Set();
+
+    async function toggleStageDetail(name) {
+      if (_expandedStages.has(name)) {
+        _expandedStages.delete(name);
+        const el = document.getElementById('detail-' + name);
+        if (el) el.style.display = 'none';
+        return;
+      }
+      _expandedStages.add(name);
+      loadStageDetail(name);
+    }
+
+    async function loadStageDetail(name) {
+      const el = document.getElementById('detail-' + name);
+      if (!el) return;
+      el.style.display = 'block';
+
+      try {
+        const resp = await fetch(`/api/stage/${name}`);
+        const d = await resp.json();
+        let html = '';
+
+        // Throughput & ETA
+        if (d.throughput) {
+          html += `<div style="margin-bottom:8px">
+            <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-bottom:4px">Throughput</div>
+            <div style="font-size:12px;display:flex;gap:16px;flex-wrap:wrap">
+              <span><strong>${d.throughput.items_per_minute}</strong> items/min</span>
+              <span><strong>${d.throughput.remaining_items}</strong> remaining</span>
+              <span>ETA: <strong>${d.throughput.eta_hours}h</strong></span>
+            </div>
+          </div>`;
+        }
+
+        // Cost numbers intentionally omitted — see /costs for the
+        // dedicated cost view. Status page is for liveness/throughput.
+
+        // Recent activity. Cost column intentionally omitted (see /costs).
+        // The previous Cost column doubled as the error-message column;
+        // we keep error visibility by giving errors their own column
+        // that only renders when an error is present.
+        if (d.recent_activity && d.recent_activity.length > 0) {
+          const anyErr = d.recent_activity.some(a => a.error);
+          html += `<div style="margin-bottom:8px">
+            <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-bottom:4px">Recent activity</div>
+            <table style="font-size:11px;width:100%;border-collapse:collapse">
+              <tr style="color:var(--text2)"><th style="text-align:left;padding:2px 6px">Time</th>${d.recent_activity[0] && d.recent_activity[0].agent ? '<th style="text-align:left;padding:2px 6px">Agent</th>' : ''}${d.recent_activity.some(a => a.model) ? '<th style="text-align:left;padding:2px 6px">Model</th>' : ''}<th style="text-align:left;padding:2px 6px">Candidate</th><th style="text-align:right;padding:2px 6px">Latency</th>${anyErr ? '<th style="text-align:left;padding:2px 6px">Error</th>' : ''}</tr>
+              ${d.recent_activity.map(a => `<tr${a.error ? ' style="color:var(--red)"' : ''}>
+                <td style="padding:2px 6px">${a.timestamp ? new Date(a.timestamp).toLocaleDateString(undefined, {month:'short', day:'numeric'}) + ' ' + new Date(a.timestamp).toLocaleTimeString() : ''}</td>
+                ${a.agent !== undefined ? `<td style="padding:2px 6px;color:var(--text2);font-size:10px">${a.agent}</td>` : ''}
+                ${d.recent_activity.some(x => x.model) ? `<td style="padding:2px 6px;font-size:10px;color:var(--text2)">${a.model ? a.model.replace('claude-','').replace('-20250514','').replace('-4-','4-') : ''}</td>` : ''}
+                <td style="padding:2px 6px">${a.candidate_id || ''}</td>
+                <td style="text-align:right;padding:2px 6px">${a.latency_ms ? formatLatency(a.latency_ms) : ''}</td>
+                ${anyErr ? `<td style="padding:2px 6px">${a.error ? a.error.substring(0, 60) : ''}</td>` : ''}
+              </tr>`).join('')}
+            </table>
+          </div>`;
+        }
+
+        // Always add full log link + errors placeholder
+        html += `<div style="margin-top:6px"><a href="/stage-log?stage=${name}" target="_blank" style="font-size:11px;color:var(--accent)">View full log →</a></div>`;
+        if (!html.includes('Throughput') && !html.includes('Recent')) {
+          html = '<div style="font-size:11px;color:var(--text2)">No activity data yet</div>' + html;
+        }
+        html += `<div id="errors-${name}"></div>`;
+
+        // Render immediately, then load errors async
+        el.innerHTML = html;
+
+        // Load errors in background (don't block panel)
+        fetch(`/api/errors?stage=${name}`).then(r => r.json()).then(errData => {
+          const errEl = document.getElementById('errors-' + name);
+          if (!errEl || errData.total === 0) return;
+          errEl.innerHTML = `<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
+            <div style="font-size:11px;color:var(--red);text-transform:uppercase;margin-bottom:4px">Errors (${errData.total})</div>
+            <div style="max-height:200px;overflow-y:auto">
+              <table style="font-size:11px;width:100%;border-collapse:collapse">
+                <tr style="color:var(--text2)"><th style="text-align:left;padding:2px 6px">Candidate</th><th style="text-align:left;padding:2px 6px">Reason</th><th style="text-align:left;padding:2px 6px">When</th></tr>
+                ${errData.errors.slice(0, 50).map(e => `<tr style="color:var(--red)">
+                  <td style="padding:2px 6px"><a href="/candidate/${e.candidate_id}" style="color:var(--red)">${e.candidate_id}</a></td>
+                  <td style="padding:2px 6px">${e.reason}</td>
+                  <td style="padding:2px 6px;white-space:nowrap">${e.at ? new Date(e.at).toLocaleString() : ''}</td>
+                </tr>`).join('')}
+              </table>
+              ${errData.total > 50 ? `<div style="font-size:11px;color:var(--text2);padding:4px 6px">...and ${errData.total - 50} more</div>` : ''}
+            </div>
+          </div>`;
+        }).catch(() => {});
+      } catch (e) {
+        el.innerHTML = `<div style="color:var(--red);font-size:11px">Failed to load: ${e.message}</div>`;
+      }
+    }
+
+    async function loadExperiments() {
+      try {
+        const resp = await fetch('/api/experiments');
+        return (await resp.json()).experiments || [];
+      } catch (e) { return []; }
+    }
+
+    async function loadStateDBHealth() {
+      try {
+        const r = await fetch('/api/statedb-health');
+        window._statedbHealth = await r.json();
+      } catch (e) { window._statedbHealth = {ok: false}; }
+      // /api/costs intentionally not fetched here — costs live on /costs.
+      try {
+        const r = await fetch('/api/diagnostics');
+        window._diagnostics = await r.json();
+      } catch (e) { window._diagnostics = null; }
+    }
+
+    async function init() {
+      const [_, experiments] = await Promise.all([
+        loadAgentCrews().then(s => { window._agentCrews = s; }).catch(() => { window._agentCrews = []; }),
+        loadExperiments(),
+        loadStateDBHealth(),
+      ]);
+      window._experiments = experiments;
+      await loadStatus();
+    }
+    init();
+    setInterval(loadStatus, 5000);
+    setInterval(loadStateDBHealth, 30000);  // refresh StateDB health every 30s
+  </script>
+</body>
+</html>

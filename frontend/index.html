@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rec — Candidate Discovery</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="sidebar">
+      <div class="logo" style="cursor:pointer" onclick="resetAll()"><span>rec</span> candidates</div>
+      <div style="position:relative;margin-bottom:16px">
+        <input class="search-box" id="search-input" type="text" placeholder="Search candidates..." oninput="onSearch(this.value)" onfocus="showSearchHistory()" onkeydown="if(event.key==='Enter'){saveSearchTerm(this.value);document.getElementById('search-autocomplete').style.display='none'}" autocomplete="off" style="margin-bottom:0">
+        <span id="search-clear" onclick="clearSearch()" style="display:none;position:absolute;right:10px;top:10px;cursor:pointer;color:var(--text2);font-size:12px;line-height:1">&#x2715;</span>
+        <div id="search-autocomplete" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;z-index:200;max-height:280px;overflow-y:auto"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="exact-search" onchange="onExactToggle(this.checked)"> Exact match
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="include-interns" onchange="onInternToggle(this.checked)"> Include interns
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="skip-rejected" checked onchange="onSkipRejectedToggle(this.checked)"> Skip rejected
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="anonymize" onchange="onAnonymizeToggle(this.checked)"> Anonymize view
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="show-scatter" checked onchange="onScatterToggle(this.checked)"> Show scatter plot
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer" title="Show confidence error bars on judge axes (longer bar = less certain)">
+          <input type="checkbox" id="show-error-bars" onchange="state.scatterWhiskers=this.checked;drawScatter()"> Show error bars
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="recent-only" checked onchange="onRecentToggle(this.checked)"> Recent only (90 days)
+        </label>
+      </div>
+      <div class="filter-section">
+        <h3>Sort by</h3>
+        <button class="filter-btn" id="sort-score-desc" onclick="sortByCrewScore('desc')">Highest score</button>
+        <button class="filter-btn" id="sort-score-asc" onclick="sortByCrewScore('asc')">Lowest score</button>
+        <button class="filter-btn active" id="sort-recent" onclick="setSort('applied_at:desc')">Newest</button>
+        <button class="filter-btn" id="sort-oldest" onclick="setSort('applied_at:asc')">Oldest</button>
+        <button class="filter-btn" id="sort-name" onclick="setSort('full_name:asc')">Name</button>
+      </div>
+      <div id="sidebar-filters"></div>
+      <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px">
+        <a href="/status" style="font-size:12px;color:var(--text2)">Pipeline Status</a>
+        <a href="/costs" style="font-size:12px;color:var(--text2)">Costs</a>
+        <a href="/perf" style="font-size:12px;color:var(--text2)">Performance Log</a>
+        <a href="/stuck" style="font-size:12px;color:var(--text2)">Stuck Candidates</a>
+        <a href="/statedb" style="font-size:12px;color:var(--text2)">StateDB Monitor</a>
+      </div>
+    </nav>
+    <main class="main" id="main">
+      <div class="loading">Loading candidates...</div>
+    </main>
+  </div>
+  <script src="/static/marked.min.js"></script>
+  <script src="/static/state.js"></script>
+  <script src="/static/colors.js"></script>
+  <script src="/static/utils.js"></script>
+  <script src="/static/api.js"></script>
+  <script src="/static/list.js"></script>
+  <script src="/static/scatter.js"></script>
+  <script src="/static/detail.js"></script>
+  <script src="/static/feedback.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

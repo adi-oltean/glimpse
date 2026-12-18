@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rec — Stage Log</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .log-page { max-width: 1000px; margin: 40px auto; padding: 0 24px; }
+    .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .log-filters { display: flex; gap: 8px; margin-bottom: 12px; font-size: 12px; }
+    .log-filters select, .log-filters input { background: var(--bg2); border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+    .log-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .log-table th { text-align: left; color: var(--text2); font-size: 11px; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+    .log-table th:hover { color: var(--accent); }
+    .log-table td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .log-table tr:hover { background: rgba(255,255,255,0.03); }
+    .log-table .err { color: var(--red); }
+    .log-stats { display: flex; gap: 16px; font-size: 12px; color: var(--text2); margin-bottom: 12px; }
+    .log-stats strong { color: var(--text); }
+    .page-controls { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+    .page-controls button { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .page-controls button:hover { border-color: var(--accent); }
+    .page-controls button.active { background: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="log-page">
+    <div class="log-header">
+      <div>
+        <a href="/" style="font-size:13px;color:var(--text2)">Candidates</a>
+        <span style="margin:0 8px;color:var(--border)">|</span>
+        <a href="/status" style="font-size:13px;color:var(--text2)">Pipeline Status</a>
+        <span style="margin:0 8px;color:var(--border)">|</span>
+        <a href="/costs" style="font-size:13px;color:var(--text2)">Costs</a>
+        <span style="margin:0 8px;color:var(--border)">|</span>
+        <a href="/perf" style="font-size:13px;color:var(--text2)">Performance Log</a>
+        <span style="margin:0 8px;color:var(--border)">|</span>
+        <a href="/stuck" style="font-size:13px;color:var(--text2)">Stuck Candidates</a>
+        <span style="margin:0 8px;color:var(--border)">|</span>
+        <a href="/statedb" style="font-size:13px;color:var(--text2)">StateDB Monitor</a>
+        <h1 id="title" style="font-size:20px;margin:8px 0 0"></h1>
+      </div>
+      <div id="stats" class="log-stats"></div>
+    </div>
+    <div class="log-filters">
+      <label>Date: <input type="date" id="filter-date" onchange="loadLog()"></label>
+      <label>Errors only: <input type="checkbox" id="filter-errors" onchange="applyFilters()"></label>
+      <label>Search: <input type="text" id="filter-search" placeholder="candidate ID..." oninput="applyFilters()"></label>
+    </div>
+    <div id="content"><div style="color:var(--text2)">Loading...</div></div>
+    <div id="pages" class="page-controls"></div>
+  </div>
+  <script>
+    const stage = new URLSearchParams(window.location.search).get('stage') || '';
+    document.getElementById('title').textContent = `${stage} — Full Log`;
+
+    let pageEntries = [];
+    let currentPage = 1;
+    let totalPages = 1;
+    let totalEntries = 0;
+    const perPage = 100;
+    let sortCol = 'timestamp';
+    let sortDir = -1;  // -1 = newest first
+
+    async function loadLog(page) {
+      if (page !== undefined) currentPage = page;
+      const dateInput = document.getElementById('filter-date');
+      const date = dateInput.value || '';
+
+      const params = new URLSearchParams({page: currentPage, per_page: perPage});
+      if (date) params.set('date', date);
+
+      const resp = await fetch(`/api/stage-log/${stage}?${params}`);
+      const data = await resp.json();
+      pageEntries = data.entries || [];
+      totalEntries = data.total || 0;
+      totalPages = data.total_pages || 1;
+
+      // Stats for this page
+      const pageCalls = pageEntries.filter(e => !e.error).length;
+      const pageErrors = pageEntries.filter(e => e.error).length;
+      const pageCost = pageEntries.reduce((s, e) => s + (e.cost || 0), 0);
+
+      document.getElementById('stats').innerHTML = `
+        <span><strong>${totalEntries}</strong> total entries</span>
+        <span>Page <strong>${currentPage}</strong> of <strong>${totalPages}</strong></span>
+        <span>Cost (page): <strong>$${pageCost.toFixed(2)}</strong></span>
+      `;
+
+      renderTable();
+    }
+
+    function applyFilters() {
+      // Client-side filter on the current page
+      const errorsOnly = document.getElementById('filter-errors').checked;
+      const search = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      filteredEntries = pageEntries.filter(e => {
+        if (errorsOnly && !e.error) return false;
+        if (search && !String(e.candidate_id || '').includes(search)) return false;
+        return true;
+      });
+
+      renderTable();
+    }
+
+    let filteredEntries = [];
+
+    function setSort(col) {
+      if (sortCol === col) { sortDir *= -1; }
+      else { sortCol = col; sortDir = -1; }
+      applyFilters();
+    }
+
+    function renderTable() {
+      const rows = filteredEntries.length > 0 ? filteredEntries : pageEntries;
+
+      let html = `<table class="log-table">
+        <thead><tr>
+          <th>Time</th>
+          <th>Candidate</th>
+          <th>Model</th>
+          <th style="text-align:right">Latency</th>
+          <th style="text-align:right">In tokens</th>
+          <th style="text-align:right">Out tokens</th>
+          <th style="text-align:right">Cost</th>
+          <th>Error</th>
+        </tr></thead><tbody>`;
+
+      for (const e of rows) {
+        const isErr = !!e.error;
+        html += `<tr class="${isErr ? 'err' : ''}">
+          <td style="white-space:nowrap">${e.timestamp ? new Date(e.timestamp).toLocaleString() : ''}</td>
+          <td>${e.candidate_id || ''}</td>
+          <td>${e.model || ''}</td>
+          <td style="text-align:right">${e.latency_ms ? e.latency_ms.toLocaleString() + 'ms' : ''}</td>
+          <td style="text-align:right">${e.input_tokens ? e.input_tokens.toLocaleString() : ''}</td>
+          <td style="text-align:right">${e.output_tokens ? e.output_tokens.toLocaleString() : ''}</td>
+          <td style="text-align:right">${e.cost ? '$' + e.cost.toFixed(4) : ''}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e.error || ''}">${e.error ? e.error.substring(0, 50) : ''}</td>
+        </tr>`;
+      }
+
+      html += '</tbody></table>';
+      document.getElementById('content').innerHTML = html;
+
+      // Server-side pagination
+      let pages = '';
+      if (totalPages > 1) {
+        pages += `<button onclick="goPage(1)" ${currentPage<=1?'disabled':''}>First</button>`;
+        pages += `<button onclick="goPage(${currentPage-1})" ${currentPage<=1?'disabled':''}>← Prev</button>`;
+        for (let i = Math.max(1, currentPage-3); i <= Math.min(totalPages, currentPage+3); i++) {
+          pages += `<button class="${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+        }
+        pages += `<button onclick="goPage(${currentPage+1})" ${currentPage>=totalPages?'disabled':''}>Next →</button>`;
+        pages += `<button onclick="goPage(${totalPages})" ${currentPage>=totalPages?'disabled':''}>Last</button>`;
+        pages += `<span style="color:var(--text2);font-size:11px;margin-left:8px">${totalEntries} total entries</span>`;
+      }
+      document.getElementById('pages').innerHTML = pages;
+    }
+
+    function goPage(p) { if (p >= 1 && p <= totalPages) loadLog(p); }
+
+    loadLog(1);
+  </script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rec — Stuck Candidates</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .stuck-page { max-width: 1000px; margin: 40px auto; padding: 0 24px; }
+    .stuck-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .stuck-table th { text-align: left; padding: 6px 10px; color: var(--text2); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    .stuck-table td { padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .stuck-table tr:hover { background: rgba(255,255,255,0.02); }
+    .fail-count { font-weight: 700; }
+    .fail-high { color: var(--red); }
+    .fail-med { color: var(--yellow); }
+    .fail-low { color: var(--text2); }
+    .reason-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; background: var(--bg3); }
+    .backoff-active { color: var(--yellow); }
+    .backoff-ready { color: var(--green); }
+    a.gh-link { color: var(--accent); text-decoration: none; font-size: 12px; }
+    a.gh-link:hover { text-decoration: underline; }
+    .summary { display: flex; gap: 24px; margin-bottom: 20px; font-size: 14px; }
+    .summary .stat { font-weight: 700; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="stuck-page">
+    <a href="/" style="font-size:13px;color:var(--text2)">Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/status" style="font-size:13px;color:var(--text2)">Pipeline Status</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/costs" style="font-size:13px;color:var(--text2)">Costs</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/stuck" style="font-size:13px;color:var(--text2)">Stuck Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/perf" style="font-size:13px;color:var(--text2)">Performance Log</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/statedb" style="font-size:13px;color:var(--text2)">StateDB Monitor</a>
+    <h1 style="font-size:22px;margin:16px 0">Stuck Candidates</h1>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:20px">
+      Candidates with repeated stage failures. Retries use exponential backoff
+      (1m → 2m → 4m → ... up to 30 days). Click a candidate to diagnose.
+    </p>
+    <div id="content"><div style="color:var(--text2)">Loading...</div></div>
+    <div id="last-updated" style="font-size:12px;color:var(--text2);margin-top:16px"></div>
+  </div>
+  <script>
+    async function load() {
+      try {
+        const r = await fetch('/api/stuck');
+        const data = await r.json();
+        render(data);
+      } catch (e) {
+        document.getElementById('content').innerHTML = `<div style="color:var(--red)">Failed: ${e.message}</div>`;
+      }
+    }
+
+    function fmtDuration(sec) {
+      if (sec <= 0) return 'now';
+      if (sec < 60) return Math.round(sec) + 's';
+      if (sec < 3600) return Math.round(sec / 60) + 'm';
+      if (sec < 86400) return (sec / 3600).toFixed(1) + 'h';
+      return (sec / 86400).toFixed(1) + 'd';
+    }
+
+    function render(data) {
+      const stuck = data.stuck || [];
+      let html = '';
+
+      // Summary
+      const stages = {};
+      for (const s of stuck) {
+        stages[s.stage] = (stages[s.stage] || 0) + 1;
+      }
+      html += `<div class="summary">
+        <span>Total stuck: <span class="stat">${stuck.length}</span></span>
+        ${Object.entries(stages).map(([s, n]) => `<span>${s}: <span class="stat">${n}</span></span>`).join('')}
+      </div>`;
+
+      if (stuck.length === 0) {
+        html += '<div style="padding:20px;text-align:center;color:var(--green);font-size:14px">No stuck candidates. All stages healthy.</div>';
+      } else {
+        html += '<table class="stuck-table"><thead><tr>';
+        html += '<th>Candidate</th><th>Stage</th><th>Fails</th><th>Root cause</th><th>Last failure</th><th>Links</th>';
+        html += '</tr></thead><tbody>';
+        for (const s of stuck) {
+          const fcClass = s.fail_count >= 10 ? 'fail-high' : s.fail_count >= 3 ? 'fail-med' : 'fail-low';
+          const lastTs = s.last_failure ? new Date(s.last_failure).toLocaleString() : '';
+          html += `<tr>
+            <td><a href="${s.rec_url}" style="color:var(--text)">${s.cid}</a></td>
+            <td>${s.stage}</td>
+            <td class="fail-count ${fcClass}">${s.fail_count}</td>
+            <td style="font-size:12px;max-width:350px">${s.root_cause || s.reason || '?'}</td>
+            <td style="color:var(--text2);font-size:12px;white-space:nowrap">${lastTs}</td>
+            <td style="white-space:nowrap">
+              <a class="gh-link" href="${s.greenhouse_url}" target="_blank">Greenhouse ↗</a>
+              <span style="margin:0 4px;color:var(--border)">|</span>
+              <a class="gh-link" href="${s.rec_url}">Detail</a>
+            </td>
+          </tr>`;
+        }
+        html += '</tbody></table>';
+      }
+
+      document.getElementById('content').innerHTML = html;
+      document.getElementById('last-updated').textContent = 'Last updated: ' + new Date().toLocaleString();
+    }
+
+    load();
+    setInterval(load, 30000);
+  </script>
+</body>
+</html>

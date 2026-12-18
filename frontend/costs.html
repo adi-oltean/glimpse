@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rec — Cost Breakdown</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .cost-page { max-width: 800px; margin: 40px auto; padding: 0 24px; }
+    .cost-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 12px; }
+    .cost-table { font-size: 12px; width: 100%; border-collapse: collapse; }
+    .cost-table td { padding: 3px 8px; }
+    .cost-table tr:hover { background: var(--bg3); }
+    .section-title { font-size: 11px; color: var(--text2); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; }
+  </style>
+</head>
+<body>
+  <div class="cost-page">
+    <a href="/" style="font-size:13px;color:var(--text2)">Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/status" style="font-size:13px;color:var(--text2)">Pipeline Status</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/costs" style="font-size:13px;color:var(--text2)">Costs</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/perf" style="font-size:13px;color:var(--text2)">Performance Log</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/stuck" style="font-size:13px;color:var(--text2)">Stuck Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/statedb" style="font-size:13px;color:var(--text2)">StateDB Monitor</a>
+    <h1 style="font-size:22px;margin:16px 0">Cost Breakdown</h1>
+    <div id="content"><div style="color:var(--text2)">Loading...</div></div>
+    <div id="last-updated" style="font-size:12px;color:var(--text2);margin-top:16px"></div>
+  </div>
+  <script>
+    async function load() {
+      try {
+        const r = await fetch('/api/costs');
+        const costs = await r.json();
+        render(costs);
+      } catch (e) {
+        document.getElementById('content').innerHTML = `<div style="color:var(--red)">Failed: ${e.message}</div>`;
+      }
+    }
+
+    function render(costs) {
+      let html = '';
+
+      // Total + today
+      html += `<div class="cost-card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div>
+            <div style="font-size:28px;font-weight:700">$${costs.total_cost.toFixed(2)}</div>
+            <div style="font-size:12px;color:var(--text2);margin-top:4px">${costs.total_calls.toLocaleString()} total API calls</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:20px;font-weight:600">$${(costs.today_cost || 0).toFixed(2)}</div>
+            <div style="font-size:12px;color:var(--text2);margin-top:4px">today (${(costs.today_calls || 0).toLocaleString()} calls)</div>
+          </div>
+        </div>
+      </div>`;
+
+      // Daily breakdown
+      const days = Object.entries(costs.per_day || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      if (days.length > 0) {
+        const maxDay = Math.max(...days.map(d => d[1]));
+        html += `<div class="cost-card">
+          <div class="section-title">Daily Spend</div>
+          <div style="display:flex;align-items:flex-end;gap:2px;height:80px;margin-bottom:8px">
+            ${days.map(([day, cost]) => {
+              const pct = maxDay > 0 ? Math.max(3, (cost / maxDay) * 100) : 3;
+              const label = day.slice(5);
+              return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px" title="${day}: $${cost.toFixed(2)}">
+                <div style="font-size:9px;color:var(--text2)">$${cost < 100 ? cost.toFixed(0) : Math.round(cost)}</div>
+                <div style="width:100%;background:var(--accent);border-radius:2px;height:${pct}%"></div>
+                <span style="font-size:9px;color:var(--text2)">${label}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }
+
+      // By stage + by model side by side
+      const stages = Object.entries(costs.per_stage || {}).sort((a, b) => b[1].cost - a[1].cost);
+      const models = Object.entries(costs.per_model || {}).sort((a, b) => b[1].cost - a[1].cost);
+
+      html += `<div style="display:flex;gap:12px;flex-wrap:wrap">`;
+
+      if (stages.length > 0) {
+        html += `<div class="cost-card" style="flex:1;min-width:300px">
+          <div class="section-title">By Stage</div>
+          <table class="cost-table">
+            ${stages.filter(([_,d]) => d.cost > 0.01).map(([name, d]) => {
+              const pct = costs.total_cost > 0 ? ((d.cost / costs.total_cost) * 100).toFixed(0) : 0;
+              const barW = costs.total_cost > 0 ? Math.max(2, (d.cost / costs.total_cost) * 100) : 0;
+              return `<tr>
+                <td style="width:140px">${name}</td>
+                <td style="width:80px;text-align:right"><strong>$${d.cost.toFixed(2)}</strong></td>
+                <td style="width:40px;text-align:right;color:var(--text2)">${pct}%</td>
+                <td style="width:70px;text-align:right;color:var(--text2)">${d.calls.toLocaleString()}</td>
+                <td><div style="background:var(--accent);height:8px;border-radius:2px;width:${barW}%"></div></td>
+              </tr>`;
+            }).join('')}
+          </table>
+        </div>`;
+      }
+
+      if (models.length > 0) {
+        html += `<div class="cost-card" style="flex:1;min-width:250px">
+          <div class="section-title">By Model</div>
+          <table class="cost-table">
+            ${models.filter(([_,d]) => d.cost > 0.01).map(([name, d]) => {
+              const short = name.replace('claude-','').replace('-20250514','').replace('-20251001','').replace('-4-','4-');
+              const pct = costs.total_cost > 0 ? ((d.cost / costs.total_cost) * 100).toFixed(0) : 0;
+              const barW = costs.total_cost > 0 ? Math.max(2, (d.cost / costs.total_cost) * 100) : 0;
+              return `<tr>
+                <td>${short}</td>
+                <td style="text-align:right"><strong>$${d.cost.toFixed(2)}</strong></td>
+                <td style="text-align:right;color:var(--text2)">${pct}%</td>
+                <td style="text-align:right;color:var(--text2)">${d.calls.toLocaleString()}</td>
+                <td><div style="background:var(--accent);height:8px;border-radius:2px;width:${barW}%"></div></td>
+              </tr>`;
+            }).join('')}
+          </table>
+        </div>`;
+      }
+
+      html += `</div>`;
+
+      // Per-stage detail (cost per call)
+      if (stages.length > 0) {
+        html += `<div class="cost-card">
+          <div class="section-title">Cost per Call</div>
+          <table class="cost-table">
+            <tr style="color:var(--text2);font-size:10px;text-transform:uppercase">
+              <th style="text-align:left;padding:2px 8px">Stage</th>
+              <th style="text-align:right;padding:2px 8px">Calls</th>
+              <th style="text-align:right;padding:2px 8px">Total</th>
+              <th style="text-align:right;padding:2px 8px">Avg/call</th>
+            </tr>
+            ${stages.filter(([_,d]) => d.calls > 0).map(([name, d]) => {
+              const avg = d.calls > 0 ? (d.cost / d.calls) : 0;
+              return `<tr>
+                <td style="padding:2px 8px">${name}</td>
+                <td style="text-align:right;padding:2px 8px">${d.calls.toLocaleString()}</td>
+                <td style="text-align:right;padding:2px 8px">$${d.cost.toFixed(2)}</td>
+                <td style="text-align:right;padding:2px 8px;color:${avg > 0.05 ? 'var(--yellow)' : 'var(--text2)'}">$${avg.toFixed(4)}</td>
+              </tr>`;
+            }).join('')}
+          </table>
+        </div>`;
+      }
+
+      document.getElementById('content').innerHTML = html;
+      document.getElementById('last-updated').textContent = `Updated: ${new Date().toLocaleString()}`;
+    }
+
+    load();
+    setInterval(load, 60000);
+  </script>
+</body>
+</html>

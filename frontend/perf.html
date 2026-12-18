@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rec — Performance Log</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .perf-page { max-width: 900px; margin: 40px auto; padding: 0 24px; }
+    .perf-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .perf-table th { text-align: left; color: var(--text2); font-size: 10px; text-transform: uppercase; padding: 3px 6px; border-bottom: 1px solid var(--border); }
+    .perf-table td { padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .perf-table tr:hover { background: var(--bg2); }
+    .duration { font-weight: 600; }
+    .duration-warn { color: var(--yellow); }
+    .duration-bad { color: var(--red); }
+    .empty { text-align: center; padding: 40px; color: var(--text2); }
+  </style>
+</head>
+<body>
+  <div class="perf-page">
+    <a href="/" style="font-size:13px;color:var(--text2)">Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/status" style="font-size:13px;color:var(--text2)">Pipeline Status</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/costs" style="font-size:13px;color:var(--text2)">Costs</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/perf" style="font-size:13px;color:var(--text2)">Performance Log</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/stuck" style="font-size:13px;color:var(--text2)">Stuck Candidates</a>
+    <span style="margin:0 8px;color:var(--border)">|</span>
+    <a href="/statedb" style="font-size:13px;color:var(--text2)">StateDB Monitor</a>
+    <h1 style="font-size:22px;margin:16px 0 8px">Performance Log</h1>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:24px">API requests slower than <span id="threshold"></span>ms</p>
+    <div id="content"><div class="empty">Loading...</div></div>
+    <div id="last-updated" style="font-size:12px;color:var(--text2);margin-top:16px"></div>
+  </div>
+  <script>
+    async function load() {
+      const resp = await fetch('/api/perf');
+      const data = await resp.json();
+      document.getElementById('threshold').textContent = data.threshold_ms;
+      const entries = data.entries || [];
+      if (!entries.length) {
+        document.getElementById('content').innerHTML = '<div class="empty">No slow requests logged yet.</div>';
+        return;
+      }
+      let html = `<table class="perf-table">
+        <thead><tr><th>Time</th><th>Source</th><th>Endpoint</th><th>Duration</th><th>Status</th></tr></thead><tbody>`;
+      for (const e of entries) {
+        const ms = e.duration_ms;
+        const cls = ms > 2000 ? 'duration-bad' : ms > 1000 ? 'duration-warn' : 'duration';
+        html += `<tr>
+          <td style="color:var(--text2);white-space:nowrap">${new Date(e.ts).toLocaleString()}</td>
+          <td>${e.source || ''}</td>
+          <td><code>${e.endpoint}</code></td>
+          <td class="${cls}">${ms.toFixed(0)}ms</td>
+          <td style="color:var(--text2)">${e.status ? e.status : ''}</td>
+        </tr>`;
+      }
+      html += '</tbody></table>';
+      document.getElementById('content').innerHTML = html;
+      document.getElementById('last-updated').textContent = `Last updated: ${new Date().toLocaleString()}`;
+    }
+    load();
+    setInterval(load, 10000);
+  </script>
+</body>
+</html>

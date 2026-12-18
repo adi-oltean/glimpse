@@ -1,0 +1,41 @@
+# Run local services only. Sync and model calls require a separate, explicit start.
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    REC_DATA_DIR: /data
+    REC_CONFIGS_DIR: /config
+    TYPESENSE_HOST: typesense
+    TYPESENSE_PORT: "8108"
+  volumes:
+    - ${REC_DATA_DIR:-./rec-data}:/data
+    - ${REC_CONFIGS_DIR:-./rec-config}:/config:ro
+
+services:
+  typesense:
+    image: typesense/typesense:27.1
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set a private Typesense key}
+    volumes:
+      - typesense-data:/data
+    command: --data-dir /data
+    ports:
+      - "127.0.0.1:8108:8108"
+
+  statedb:
+    <<: *app
+    command: python scripts/run_statedb.py
+
+  web:
+    <<: *app
+    depends_on: [typesense, statedb]
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  index:
+    <<: *app
+    depends_on: [typesense, statedb]
+    command: python -m src.search.incremental_index
+
+volumes:
+  typesense-data:
