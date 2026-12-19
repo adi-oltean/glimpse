@@ -8,9 +8,9 @@
 
 | Tier | Path | Mutability | Purpose |
 |---|---|---|---|
-| **Object store** (truth) | `rec-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml` | Immutable, append-only (multiple input_hashes coexist) | Source of truth for one agent run |
-| **Index** (cache) | `rec-data/candidates/{cid}/state.yaml::eval.{crew}.agents.{agent}.input_hash` | Mutable pointer | Fast lookup; verifier rebuilds on drift |
-| **Legacy** (forensic) | `rec-data/candidates/{cid}/evaluations/{crew}/{agent}_{config_hash}.yaml` | Frozen | Pre-plan-18 layout, never deleted |
+| **Object store** (truth) | `glimpse-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml` | Immutable, append-only (multiple input_hashes coexist) | Source of truth for one agent run |
+| **Index** (cache) | `glimpse-data/candidates/{cid}/state.yaml::eval.{crew}.agents.{agent}.input_hash` | Mutable pointer | Fast lookup; verifier rebuilds on drift |
+| **Legacy** (forensic) | `glimpse-data/candidates/{cid}/evaluations/{crew}/{agent}_{config_hash}.yaml` | Frozen | Pre-plan-18 layout, never deleted |
 
 ## Object file schema
 
@@ -117,7 +117,7 @@ returns `None`, signaling "blocked on parent". F4 in
 Per-agent history is the directory listing:
 
 ```
-$ ls rec-data/candidates/1001/evaluations/v2-default/advocate-projects/
+$ ls glimpse-data/candidates/1001/evaluations/v2-default/advocate-projects/
 abc12345.yaml      # latest (current input_hash)
 def67890.yaml      # earlier run with different inputs
 2a3b4c5d.yaml      # earlier run

@@ -40,8 +40,8 @@ def get_job_config_for_candidate(candidate, job_configs: list) -> dict | None:
         jc = job_id_to_config.get(app.job_id)
         if jc:
             import hashlib
-            from src.config import REC_CONFIGS_DIR
-            yaml_path = REC_CONFIGS_DIR / "jobs" / f"{jc.name}.yaml"
+            from src.config import GLIMPSE_CONFIGS_DIR
+            yaml_path = GLIMPSE_CONFIGS_DIR / "jobs" / f"{jc.name}.yaml"
             yaml_hash = ""
             if yaml_path.exists():
                 yaml_hash = hashlib.md5(yaml_path.read_bytes()).hexdigest()[:8]

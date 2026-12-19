@@ -2,8 +2,8 @@
 
 ## Crew Config
 
-Lives in `rec-config/agent-crews/{name}.yaml`. Lists agent names (loaded from
-`rec-config/agents/{name}.yaml` at runtime), screening config, ranking weights.
+Lives in `glimpse-config/agent-crews/{name}.yaml`. Lists agent names (loaded from
+`glimpse-config/agents/{name}.yaml` at runtime), screening config, ranking weights.
 
 ```yaml
 name: v2-default
@@ -34,7 +34,7 @@ ranking:
 
 ## Agent Config
 
-Lives in `rec-config/agents/{name}.yaml`. Contains metadata + dimension definitions.
+Lives in `glimpse-config/agents/{name}.yaml`. Contains metadata + dimension definitions.
 Prompt is in a separate file referenced by `prompt_path`.
 
 ```yaml
@@ -51,7 +51,7 @@ scoring:
 
 ## Prompt Files
 
-Lives in `rec-config/agents/{name}.prompt.md`. Plain markdown with placeholders:
+Lives in `glimpse-config/agents/{name}.prompt.md`. Plain markdown with placeholders:
 - `{job_category}` — "software", "EE", etc.
 - `{job_requirements}` — full JD from `.md` file or structured requirements
 - `{dimensions}` — scoring dimensions from agent config
@@ -98,5 +98,5 @@ eval provenance by `eval-composite` for a unified view.
 
 - `src/agent_crews.py` — AgentCrew class, hashing, forking
 - `src/agents/runner.py` — build_agent_prompt(), run_agent_on_candidate()
-- `rec-config/agents/` — agent YAML configs + prompt .md files
-- `rec-config/agent-crews/` — crew YAML configs
+- `glimpse-config/agents/` — agent YAML configs + prompt .md files
+- `glimpse-config/agent-crews/` — crew YAML configs

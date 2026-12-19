@@ -10,11 +10,11 @@ from pathlib import Path
 
 import yaml
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-PERF_LOG_FILE = REC_DATA_DIR / ".perf_log.yaml"
+PERF_LOG_FILE = GLIMPSE_DATA_DIR / ".perf_log.yaml"
 SLOW_THRESHOLD_MS = 100  # Log anything slower than 100ms
 
 

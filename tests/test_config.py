@@ -3,8 +3,8 @@
 from src.config import (
     CANDIDATES_DIR,
     PROJECT_ROOT,
-    REC_CONFIGS_DIR,
-    REC_DATA_DIR,
+    GLIMPSE_CONFIGS_DIR,
+    GLIMPSE_DATA_DIR,
     load_all_job_configs,
 )
 
@@ -15,8 +15,8 @@ def test_project_root_exists():
 
 def test_data_dirs_defined():
     assert CANDIDATES_DIR.name == "candidates"
-    assert REC_DATA_DIR.exists()
-    assert REC_CONFIGS_DIR.exists()
+    assert GLIMPSE_DATA_DIR.exists()
+    assert GLIMPSE_CONFIGS_DIR.exists()
 
 
 def test_load_job_configs():

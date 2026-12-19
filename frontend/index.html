@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>rec — Candidate Discovery</title>
+  <title>Glimpse — Candidate Discovery</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <div class="app">
     <nav class="sidebar">
-      <div class="logo" style="cursor:pointer" onclick="resetAll()"><span>rec</span> candidates</div>
+      <div class="logo" style="cursor:pointer" onclick="resetAll()"><span>Glimpse</span> <small>Candidates</small></div>
       <div style="position:relative;margin-bottom:16px">
         <input class="search-box" id="search-input" type="text" placeholder="Search candidates..." oninput="onSearch(this.value)" onfocus="showSearchHistory()" onkeydown="if(event.key==='Enter'){saveSearchTerm(this.value);document.getElementById('search-autocomplete').style.display='none'}" autocomplete="off" style="margin-bottom:0">
         <span id="search-clear" onclick="clearSearch()" style="display:none;position:absolute;right:10px;top:10px;cursor:pointer;color:var(--text2);font-size:12px;line-height:1">&#x2715;</span>

@@ -1,7 +1,7 @@
 """In-memory pipeline state database.
 
 Single source of truth for pipeline progress. Backed by per-candidate
-YAML files in rec-data/candidates/{id}/state.yaml. Loaded once at startup,
+YAML files in glimpse-data/candidates/{id}/state.yaml. Loaded once at startup,
 updated incrementally as pipeline stages process candidates.
 
 Provides:
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import yaml
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -331,7 +331,7 @@ class StateDB:
         import msgpack
         from src.config import CANDIDATES_DIR as CAND_DIR
 
-        cache_path = REC_DATA_DIR / ".state_cache.msgpack"
+        cache_path = GLIMPSE_DATA_DIR / ".state_cache.msgpack"
 
         with self._lock:
             loaded_from_cache = False
@@ -436,7 +436,7 @@ class StateDB:
     def _save_state_cache(self) -> None:
         """Write consolidated state cache to msgpack."""
         import msgpack
-        cache_path = REC_DATA_DIR / ".state_cache.msgpack"
+        cache_path = GLIMPSE_DATA_DIR / ".state_cache.msgpack"
         try:
             data = {str(k): v for k, v in self._candidates.items()}
             with open(cache_path, "wb") as f:
@@ -506,7 +506,7 @@ class StateDB:
         logger.info("Backoff released: %d candidates, %d reloaded from disk", len(released), reloaded)
         return len(released)
 
-    BACKOFF_FILE = REC_DATA_DIR / ".backoff"
+    BACKOFF_FILE = GLIMPSE_DATA_DIR / ".backoff"
 
     def _load_backoff_file(self) -> None:
         """Load persistent backoff list from .backoff file.
@@ -901,7 +901,7 @@ class StateDB:
                 "message": f"{s['ok']}/{eligible}" + (f", {remaining} remaining" if remaining > 0 else ""),
             }
         # Ranking stage: ranks all evaluated candidates
-        rankings_cache = REC_DATA_DIR / ".rankings_cache.msgpack"
+        rankings_cache = GLIMPSE_DATA_DIR / ".rankings_cache.msgpack"
         eval_done = stages.get("eval", {}).get("done", 0)
         if rankings_cache.exists():
             import msgpack as _mp
@@ -1225,7 +1225,7 @@ class StateDB:
     def get_scatter(self, crew: str) -> dict:
         """Read pre-built scatter cache from disk. Written by indexing stage."""
         import msgpack
-        cache_file = REC_DATA_DIR / "scatter" / crew / "cache.msgpack"
+        cache_file = GLIMPSE_DATA_DIR / "scatter" / crew / "cache.msgpack"
         if not cache_file.exists():
             return {"candidates": [], "axes": [], "total": 0}
         try:

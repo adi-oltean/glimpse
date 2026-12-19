@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/setup-local.sh
-if [[ ! -e .demo/rec-data && ! -e .demo/rec-config ]]; then
+if [[ ! -e .demo/glimpse-data && ! -e .demo/glimpse-config ]]; then
     .venv/bin/python -m scripts.generate_demo
 fi
 exec bash scripts/run-demo.sh

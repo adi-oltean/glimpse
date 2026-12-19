@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from src.config import (
     CANDIDATES_DIR,
-    REC_DATA_DIR,
+    GLIMPSE_DATA_DIR,
     JobConfig,
     get_greenhouse_config,
     load_job_configs,
@@ -30,7 +30,7 @@ from src.models.candidate import (
 
 logger = logging.getLogger(__name__)
 
-SYNC_STATE_PATH = REC_DATA_DIR / ".sync_state.yaml"
+SYNC_STATE_PATH = GLIMPSE_DATA_DIR / ".sync_state.yaml"
 
 
 class SyncState(BaseModel):

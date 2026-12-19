@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>rec — Stuck Candidates</title>
+  <title>Glimpse — Stuck Candidates</title>
   <link rel="stylesheet" href="/static/style.css">
   <style>
     .stuck-page { max-width: 1000px; margin: 40px auto; padding: 0 24px; }
@@ -88,7 +88,7 @@
           const fcClass = s.fail_count >= 10 ? 'fail-high' : s.fail_count >= 3 ? 'fail-med' : 'fail-low';
           const lastTs = s.last_failure ? new Date(s.last_failure).toLocaleString() : '';
           html += `<tr>
-            <td><a href="${s.rec_url}" style="color:var(--text)">${s.cid}</a></td>
+            <td><a href="${s.candidate_url}" style="color:var(--text)">${s.cid}</a></td>
             <td>${s.stage}</td>
             <td class="fail-count ${fcClass}">${s.fail_count}</td>
             <td style="font-size:12px;max-width:350px">${s.root_cause || s.reason || '?'}</td>
@@ -96,7 +96,7 @@
             <td style="white-space:nowrap">
               <a class="gh-link" href="${s.greenhouse_url}" target="_blank">Greenhouse ↗</a>
               <span style="margin:0 4px;color:var(--border)">|</span>
-              <a class="gh-link" href="${s.rec_url}">Detail</a>
+              <a class="gh-link" href="${s.candidate_url}">Detail</a>
             </td>
           </tr>`;
         }

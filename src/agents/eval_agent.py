@@ -513,12 +513,12 @@ def run_agent_stage(
                 agent_prov = {
                     "config_hash": agent_crew.agent_hashes().get(agent_name, ""),
                     "input_hash": _input_hash,  # plan 18 F1
-                    "config_path": f"rec-config/agents/{agent_name}.yaml",
+                    "config_path": f"glimpse-config/agents/{agent_name}.yaml",
                     "output_path": rel_path,
                     "model": model,
                     "blind": True,
                     "job": job_config.get("name", job_category) if job_config else job_category,
-                    "job_config_path": f"rec-config/jobs/{job_config['name']}.yaml" if job_config else "",
+                    "job_config_path": f"glimpse-config/jobs/{job_config['name']}.yaml" if job_config else "",
                     "jd_hash": getattr(build_agent_prompt, '_last_jd_hash', ''),
                     "job_yaml_hash": job_config.get("yaml_hash", "") if job_config else "",
                     "at": datetime.now(timezone.utc).isoformat(),

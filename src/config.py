@@ -1,4 +1,4 @@
-"""Central configuration for rec."""
+"""Central configuration for Glimpse."""
 
 import glob
 import logging
@@ -12,15 +12,15 @@ from pydantic import BaseModel
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if os.getenv("REC_DEMO") != "1":
+if os.getenv("GLIMPSE_DEMO") != "1":
     load_dotenv(PROJECT_ROOT / ".env")
 
-REC_DATA_DIR = Path(os.getenv("REC_DATA_DIR") or PROJECT_ROOT / "rec-data").resolve()
-REC_CONFIGS_DIR = Path(os.getenv("REC_CONFIGS_DIR") or PROJECT_ROOT / "rec-config").resolve()
-CANDIDATES_DIR = REC_DATA_DIR / "candidates"
-LOGS_DIR = REC_DATA_DIR / "logs"
-DEMO_MODE = os.getenv("REC_DEMO") == "1" or any(
-    (folder / ".synthetic").exists() for folder in (REC_DATA_DIR, REC_CONFIGS_DIR)
+GLIMPSE_DATA_DIR = Path(os.getenv("GLIMPSE_DATA_DIR") or PROJECT_ROOT / "glimpse-data").resolve()
+GLIMPSE_CONFIGS_DIR = Path(os.getenv("GLIMPSE_CONFIGS_DIR") or PROJECT_ROOT / "glimpse-config").resolve()
+CANDIDATES_DIR = GLIMPSE_DATA_DIR / "candidates"
+LOGS_DIR = GLIMPSE_DATA_DIR / "logs"
+DEMO_MODE = os.getenv("GLIMPSE_DEMO") == "1" or any(
+    (folder / ".synthetic").exists() for folder in (GLIMPSE_DATA_DIR, GLIMPSE_CONFIGS_DIR)
 )
 
 
@@ -51,7 +51,7 @@ class JobConfig(BaseModel):
     description: str = ""
     requirements: list[str] = []
     preferred_experience: list[str] = []
-    jd_path: str = ""  # path to full job description markdown, relative to rec-config/
+    jd_path: str = ""  # path to full job description markdown, relative to glimpse-config/
 
 
 def get_greenhouse_config() -> GreenhouseConfig:
@@ -76,8 +76,8 @@ def get_typesense_config() -> TypesenseConfig:
 
 def get_server_config() -> ServerConfig:
     return ServerConfig(
-        host=os.getenv("REC_HOST", "127.0.0.1"),
-        port=int(os.getenv("REC_PORT", "8000")),
+        host=os.getenv("GLIMPSE_HOST", "127.0.0.1"),
+        port=int(os.getenv("GLIMPSE_PORT", "8000")),
     )
 
 
@@ -88,8 +88,8 @@ def load_job_configs() -> list[JobConfig]:
 
 
 def load_all_job_configs() -> list[JobConfig]:
-    """Load all job config YAML files from rec-config/jobs/."""
-    jobs_dir = REC_CONFIGS_DIR / "jobs"
+    """Load all job config YAML files from glimpse-config/jobs/."""
+    jobs_dir = GLIMPSE_CONFIGS_DIR / "jobs"
     if not jobs_dir.exists():
         logger.warning("Jobs config directory not found: %s", jobs_dir)
         return []

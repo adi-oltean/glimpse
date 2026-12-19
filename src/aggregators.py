@@ -456,7 +456,7 @@ def _build_judge_prompt(agent_config: dict,
     raw resume. If the judge ever needs the resume, that's a sign
     the specialists aren't producing enough signal.
     """
-    from src.config import REC_CONFIGS_DIR
+    from src.config import GLIMPSE_CONFIGS_DIR
 
     prompt_path = agent_config.get("prompt_path", "")
     if not prompt_path:
@@ -464,7 +464,7 @@ def _build_judge_prompt(agent_config: dict,
             f"llm_judge agent {agent_config.get('name', '?')!r} has "
             f"no prompt_path — cannot build prompt"
         )
-    template_file = REC_CONFIGS_DIR / prompt_path
+    template_file = GLIMPSE_CONFIGS_DIR / prompt_path
     if not template_file.exists():
         raise AggregatorRefused(
             f"llm_judge prompt template missing: {template_file}"

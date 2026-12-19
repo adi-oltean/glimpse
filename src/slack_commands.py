@@ -25,7 +25,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-from src.config import DEMO_MODE, LOGS_DIR, PROJECT_ROOT, REC_DATA_DIR
+from src.config import DEMO_MODE, LOGS_DIR, PROJECT_ROOT, GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ def _handle_command(text: str) -> str:
             stage = parts[1]
             try:
                 cid = int(parts[2])
-                pause_file = REC_DATA_DIR / f".pause.{stage}.after_{cid}"
+                pause_file = GLIMPSE_DATA_DIR / f".pause.{stage}.after_{cid}"
                 pause_file.write_text("slack\n")
                 return f"Paused `{stage}` after candidate {cid}"
             except ValueError:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def test_crew_loads_agents_from_source():
-    """Crew YAML lists agent names, configs loaded from rec-config/agents/."""
+    """Crew YAML lists agent names, configs loaded from glimpse-config/agents/."""
     from src.agent_crews import load_agent_crew
     crew = load_agent_crew("v2-default")
     assert len(crew.agents) >= 5

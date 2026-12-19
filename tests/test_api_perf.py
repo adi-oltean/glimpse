@@ -12,7 +12,7 @@ import time
 import pytest
 import httpx
 
-STATEDB_SOCKET = ".demo/rec-data/.statedb.sock"
+STATEDB_SOCKET = ".demo/glimpse-data/.statedb.sock"
 WEB_BASE = "http://127.0.0.1:" + os.getenv("DEMO_PORT", "8001")
 pytestmark = pytest.mark.skipif(os.getenv("TEST_DEMO") != "1", reason="requires the running demo")
 STATEDB_BASE = "http://statedb"

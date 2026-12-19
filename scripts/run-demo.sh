@@ -3,14 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python=.venv/bin/python
-export REC_DEMO=1 REC_DATA_DIR="$PWD/.demo/rec-data" REC_CONFIGS_DIR="$PWD/.demo/rec-config"
-for dir in "$REC_CONFIGS_DIR" "$REC_DATA_DIR"; do
+export GLIMPSE_DEMO=1 GLIMPSE_DATA_DIR="$PWD/.demo/glimpse-data" GLIMPSE_CONFIGS_DIR="$PWD/.demo/glimpse-config"
+for dir in "$GLIMPSE_CONFIGS_DIR" "$GLIMPSE_DATA_DIR"; do
     if [[ ! -f "$dir/.synthetic" || -L "$dir" ]]; then
         echo "Expected generated demo files in $dir. See README.md." >&2
         exit 1
     fi
 done
-if [[ -e "$REC_DATA_DIR/.statedb.sock" ]]; then
+if [[ -e "$GLIMPSE_DATA_DIR/.statedb.sock" ]]; then
     echo "Demo socket already exists. Check for a running demo." >&2
     exit 1
 fi

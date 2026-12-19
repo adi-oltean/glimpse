@@ -162,17 +162,21 @@ def write_candidate(data, crew, number, as_of, rng):
 def generate(output, count, as_of, seed):
     if not 1 <= count <= 500:
         raise ValueError("Choose between 1 and 500 profiles")
-    config = output / "rec-config"
-    data = output / "rec-data"
+    config = output / "glimpse-config"
+    data = output / "glimpse-data"
     for folder in (config, data):
         if folder.exists() or folder.is_symlink():
             raise FileExistsError(f"Refusing to overwrite {folder}. Choose a new output directory.")
     config.mkdir(parents=True)
     data.mkdir()
-    os.environ.update(REC_DEMO="1", REC_CONFIGS_DIR=str(config), REC_DATA_DIR=str(data))
+    os.environ.update(
+        GLIMPSE_DEMO="1",
+        GLIMPSE_CONFIGS_DIR=str(config),
+        GLIMPSE_DATA_DIR=str(data),
+    )
     from src.agent_crews import load_agent_crew
-    from src.config import REC_CONFIGS_DIR, REC_DATA_DIR
-    if (REC_CONFIGS_DIR, REC_DATA_DIR) != (config.resolve(), data.resolve()):
+    from src.config import GLIMPSE_CONFIGS_DIR, GLIMPSE_DATA_DIR
+    if (GLIMPSE_CONFIGS_DIR, GLIMPSE_DATA_DIR) != (config.resolve(), data.resolve()):
         raise RuntimeError("Run the generator in a fresh Python process")
     write_config(config)
     crew = load_agent_crew(CREW)
@@ -187,7 +191,7 @@ def generate(output, count, as_of, seed):
             ".env*\n*.sock\n*.msgpack\n*.lock\nlogs/\nrankings/\nscatter/\n*.log\n*.pdf\n"
             "*.docx\n*.jsonl\nannotations*\nfeedback*\npreferences*\nagent_feedback*\n")
         (folder / "README.md").write_text(
-            f"# {folder.name}\n\n{description} for the rec demo. "
+            f"# {folder.name}\n\n{description} for the Glimpse demo. "
             "Every record was generated from scratch. Keep private inputs in a separate location.\n\n"
             f"Regenerate from the application repository with "
             f"\x60python -m scripts.generate_demo --output example --as-of {as_of} "

@@ -3,7 +3,7 @@
 ## Per-Candidate Directory
 
 ```
-rec-data/candidates/{id}/
+glimpse-data/candidates/{id}/
   profile.yaml                    # Candidate metadata (from GH sync, read-only)
   state.yaml                      # Pipeline state + provenance (StateDB writes only)
   cv.pdf                          # Original resume (from GH attachments)
@@ -62,7 +62,7 @@ pre-screen:
         phase: pre-screen
         config_hash: "073b3a1a"
         job: software-engineer
-        job_config_path: rec-config/jobs/software-engineer.yaml
+        job_config_path: glimpse-config/jobs/software-engineer.yaml
         jd_hash: "37527284"
         job_yaml_hash: "6242e985"
         at: ISO8601
@@ -96,7 +96,7 @@ eval:
         overall_score: 6.8
         scores: {institution_quality: 7.5, ...}
         job: software-engineer
-        job_config_path: rec-config/jobs/software-engineer.yaml
+        job_config_path: glimpse-config/jobs/software-engineer.yaml
         jd_hash: "37527284"
         job_yaml_hash: "6242e985"
         blind: true

@@ -16,11 +16,11 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-from src.config import DEMO_MODE, PROJECT_ROOT, REC_DATA_DIR
+from src.config import DEMO_MODE, PROJECT_ROOT, GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-ALERT_STATE_PATH = REC_DATA_DIR / ".slack_alert_state.json"
+ALERT_STATE_PATH = GLIMPSE_DATA_DIR / ".slack_alert_state.json"
 
 
 def _get_config():
@@ -116,7 +116,7 @@ def notify_credit_alert(session_cost: float, daily_limit: float = 50.0) -> None:
         fired_marks.add(mark)
         changed = True
         _send_dm(
-            f":moneybag: *rec pipeline*: Cumulative spend crossed *${mark}*\n"
+            f":moneybag: *Glimpse pipeline*: Cumulative spend crossed *${mark}*\n"
             f"Backend: {backend_label} | Today: ${daily_cost:.2f} | Total: ${cumulative:.2f}"
         )
 
@@ -129,7 +129,7 @@ def notify_credit_alert(session_cost: float, daily_limit: float = 50.0) -> None:
 def notify_cli_extra_usage_warning() -> None:
     """Warn if CLI backend is being used."""
     _send_dm(
-        ":rotating_light: *rec pipeline*: WARNING — CLI backend is active. "
+        ":rotating_light: *Glimpse pipeline*: WARNING — CLI backend is active. "
         "Extra usage charges have ~50K token overhead per call. "
         "Switch to API backend to avoid this."
     )
@@ -137,9 +137,9 @@ def notify_cli_extra_usage_warning() -> None:
 
 def notify_pipeline_error(stage: str, error: str) -> None:
     """Alert on pipeline stage failure."""
-    _send_dm(f":x: *rec pipeline* `{stage}` failed:\n```{error[:500]}```")
+    _send_dm(f":x: *Glimpse pipeline* `{stage}` failed:\n```{error[:500]}```")
 
 
 def notify_rate_limit() -> None:
     """Alert when API rate limited."""
-    _send_dm(f":hourglass_flowing_sand: *rec pipeline*: API rate limited — sleeping 60s")
+    _send_dm(f":hourglass_flowing_sand: *Glimpse pipeline*: API rate limited — sleeping 60s")

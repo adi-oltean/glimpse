@@ -3,14 +3,14 @@
 set -u
 source "$(dirname "$0")/_service_helpers.sh"
 
-SOCK="$REC_DATA_DIR/.statedb.sock"
+SOCK="$GLIMPSE_DATA_DIR/.statedb.sock"
 
 kill_by_pattern "run_statedb.py" "StateDB" 60
 rm -f "$SOCK"
 
 # Truncate stderr log so each restart leaves a clean forensic trail.
-mkdir -p "$REC_DATA_DIR/logs"
-STDERR_LOG="$REC_DATA_DIR/logs/statedb-stderr.log"
+mkdir -p "$GLIMPSE_DATA_DIR/logs"
+STDERR_LOG="$GLIMPSE_DATA_DIR/logs/statedb-stderr.log"
 : > "$STDERR_LOG"
 
 _log "START StateDB: launching"

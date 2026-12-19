@@ -14,7 +14,7 @@ sys.path.insert(0, ".")
 import logging
 import yaml
 from pathlib import Path
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 from src.candidate_paths import (
     CANDIDATES_BASE, cv_path, resume_txt_path, resume_md_path,
 )
@@ -28,7 +28,7 @@ def main():
     fixed = 0
 
     # 1. Remove stale .lock files
-    for lock in REC_DATA_DIR.rglob("*.lock"):
+    for lock in GLIMPSE_DATA_DIR.rglob("*.lock"):
         logger.info("Removing stale lock: %s", lock)
         lock.unlink()
         fixed += 1

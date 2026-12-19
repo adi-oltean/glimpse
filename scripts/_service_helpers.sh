@@ -1,8 +1,8 @@
 # Shared helpers for service scripts. Source this, don't run it.
 
-REC_DATA_DIR=$(.venv/bin/python -c 'from src.config import REC_DATA_DIR; print(REC_DATA_DIR)') || exit 1
-export REC_DATA_DIR
-RESTART_LOG="$REC_DATA_DIR/logs/restarts/$(date -u +%Y-%m-%d).log"
+GLIMPSE_DATA_DIR=$(.venv/bin/python -c 'from src.config import GLIMPSE_DATA_DIR; print(GLIMPSE_DATA_DIR)') || exit 1
+export GLIMPSE_DATA_DIR
+RESTART_LOG="$GLIMPSE_DATA_DIR/logs/restarts/$(date -u +%Y-%m-%d).log"
 mkdir -p "$(dirname "$RESTART_LOG")" 2>/dev/null
 
 _log() {

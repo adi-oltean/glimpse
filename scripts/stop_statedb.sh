@@ -3,7 +3,7 @@
 set -u
 source "$(dirname "$0")/_service_helpers.sh"
 
-SOCK="$REC_DATA_DIR/.statedb.sock"
+SOCK="$GLIMPSE_DATA_DIR/.statedb.sock"
 
 kill_by_pattern "run_statedb.py" "StateDB" 60
 rm -f "$SOCK"

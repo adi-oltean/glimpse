@@ -51,7 +51,7 @@ SONNET = "claude-sonnet-4-20250514"
 def get_model_for_candidate(step: str, candidate_id: int | str) -> str:
     """Get the model for a specific candidate + step.
 
-    Checks rec-data/.model_overrides.yaml for per-candidate or per-tier overrides.
+    Checks glimpse-data/.model_overrides.yaml for per-candidate or per-tier overrides.
     Format:
         candidates:
           1004: opus     # specific candidate
@@ -62,8 +62,8 @@ def get_model_for_candidate(step: str, candidate_id: int | str) -> str:
 
     Falls back to STEP_MODELS default.
     """
-    from src.config import REC_DATA_DIR
-    override_path = REC_DATA_DIR / ".model_overrides.yaml"
+    from src.config import GLIMPSE_DATA_DIR
+    override_path = GLIMPSE_DATA_DIR / ".model_overrides.yaml"
 
     model_map = {"opus": OPUS, "sonnet": SONNET}
 

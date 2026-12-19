@@ -19,10 +19,10 @@ Legacy `.stop` and `.stop.{stage}` are treated as deprecated aliases for
 `.kill` / `.kill.{stage}` (with a warning in the log).
 
 Examples:
-  touch rec-data/.pause.eval-detector-intern   # freeze one stage
-  rm    rec-data/.pause.eval-detector-intern   # resume it
-  touch rec-data/.kill                          # shut everything down
-  touch rec-data/.kill.indexing                 # kill one stage forever
+  touch glimpse-data/.pause.eval-detector-intern   # freeze one stage
+  rm    glimpse-data/.pause.eval-detector-intern   # resume it
+  touch glimpse-data/.kill                          # shut everything down
+  touch glimpse-data/.kill.indexing                 # kill one stage forever
 
 The separate "pause after candidate ID" mechanism (`.pause.{stage}.after_{id}`)
 is still supported via `is_paused()` and is unrelated to the four
@@ -32,21 +32,21 @@ control files above.
 import logging
 from pathlib import Path
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
 # Legacy: still supported as deprecated alias for .kill
-STOP_FILE = REC_DATA_DIR / ".stop"
+STOP_FILE = GLIMPSE_DATA_DIR / ".stop"
 
 # Plan 18 F7
-KILL_FILE = REC_DATA_DIR / ".kill"
-PAUSE_FILE = REC_DATA_DIR / ".pause"
+KILL_FILE = GLIMPSE_DATA_DIR / ".kill"
+PAUSE_FILE = GLIMPSE_DATA_DIR / ".pause"
 
 
-def _resolve_dir(rec_data_dir: Path | None) -> Path:
+def _resolve_dir(data_dir: Path | None) -> Path:
     """Allow tests to inject a temp dir."""
-    return Path(rec_data_dir) if rec_data_dir else REC_DATA_DIR
+    return Path(data_dir) if data_dir else GLIMPSE_DATA_DIR
 
 
 def request_stop(reason: str = "", stage: str | None = None) -> None:
@@ -55,7 +55,7 @@ def request_stop(reason: str = "", stage: str | None = None) -> None:
     Legacy entry point — writes a `.stop` / `.stop.{stage}` file. New
     code should use `request_kill` for explicit semantics.
     """
-    path = REC_DATA_DIR / f".stop.{stage}" if stage else STOP_FILE
+    path = GLIMPSE_DATA_DIR / f".stop.{stage}" if stage else STOP_FILE
     path.write_text(f"{reason}\n")
     logger.info("Stop requested%s: %s", f" for {stage}" if stage else "", reason or "manual")
 
@@ -63,7 +63,7 @@ def request_stop(reason: str = "", stage: str | None = None) -> None:
 def request_kill(reason: str = "", stage: str | None = None) -> None:
     """Plan 18 F7: ask a stage to exit permanently. Not resumable
     without a pipeline restart."""
-    path = REC_DATA_DIR / f".kill.{stage}" if stage else KILL_FILE
+    path = GLIMPSE_DATA_DIR / f".kill.{stage}" if stage else KILL_FILE
     path.write_text(f"{reason}\n")
     logger.info("Kill requested%s: %s", f" for {stage}" if stage else "", reason or "manual")
 
@@ -71,18 +71,18 @@ def request_kill(reason: str = "", stage: str | None = None) -> None:
 def request_pause(reason: str = "", stage: str | None = None) -> None:
     """Plan 18 F7: ask a stage to temporarily freeze. Resumable by
     deleting the .pause / .pause.{stage} file."""
-    path = REC_DATA_DIR / f".pause.{stage}" if stage else PAUSE_FILE
+    path = GLIMPSE_DATA_DIR / f".pause.{stage}" if stage else PAUSE_FILE
     path.write_text(f"{reason}\n")
     logger.info("Pause requested%s: %s", f" for {stage}" if stage else "", reason or "manual")
 
 
 def _check_control_file(prefix: str, stage: str | None,
-                        rec_data_dir: Path | None) -> bool:
+                        data_dir: Path | None) -> bool:
     """Check the global file `{prefix}` and the per-stage variant
     `{prefix}.{stage}` (with hierarchical fallbacks for eval workers).
     Returns True if any matching control file exists.
     """
-    base = _resolve_dir(rec_data_dir)
+    base = _resolve_dir(data_dir)
     if (base / prefix).exists():
         return True
     if stage:
@@ -101,16 +101,16 @@ def _check_control_file(prefix: str, stage: str | None,
 
 
 def should_kill(stage: str | None = None,
-                rec_data_dir: Path | None = None) -> bool:
+                data_dir: Path | None = None) -> bool:
     """Plan 18 F7 / R10: check if a permanent shutdown was requested.
 
     Checks `.kill` / `.kill.{stage}` AND the legacy `.stop` /
     `.stop.{stage}` aliases. Logs a deprecation warning the first time a
     legacy `.stop*` file triggers.
     """
-    if _check_control_file(".kill", stage, rec_data_dir):
+    if _check_control_file(".kill", stage, data_dir):
         return True
-    if _check_control_file(".stop", stage, rec_data_dir):
+    if _check_control_file(".stop", stage, data_dir):
         if not _STOP_DEPRECATION_WARNED:
             _warn_stop_deprecated()
         return True
@@ -118,14 +118,14 @@ def should_kill(stage: str | None = None,
 
 
 def should_pause(stage: str | None = None,
-                 rec_data_dir: Path | None = None) -> bool:
+                 data_dir: Path | None = None) -> bool:
     """Plan 18 F7 / R10: check if a temporary freeze was requested.
 
     Checks `.pause` and `.pause.{stage}` (with hierarchical eval-stage
     fallbacks). The per-candidate boundary mechanism `.pause.{stage}.after_*`
     is a SEPARATE concept handled by `is_paused()`.
     """
-    base = _resolve_dir(rec_data_dir)
+    base = _resolve_dir(data_dir)
     if (base / ".pause").exists():
         return True
     if stage:
@@ -171,7 +171,7 @@ def is_paused(stage: str, candidate_id: int) -> bool:
 
     Returns True if the candidate should be SKIPPED (i.e. is beyond the pause boundary).
     """
-    for f in REC_DATA_DIR.glob(f".pause.{stage}.after_*"):
+    for f in GLIMPSE_DATA_DIR.glob(f".pause.{stage}.after_*"):
         try:
             boundary_id = int(f.name.split("after_")[1])
             if candidate_id > boundary_id:
@@ -183,7 +183,7 @@ def is_paused(stage: str, candidate_id: int) -> bool:
 
 def get_pause_boundary(stage: str) -> int | None:
     """Get the pause boundary ID for a stage, or None if not paused."""
-    for f in REC_DATA_DIR.glob(f".pause.{stage}.after_*"):
+    for f in GLIMPSE_DATA_DIR.glob(f".pause.{stage}.after_*"):
         try:
             return int(f.name.split("after_")[1])
         except (IndexError, ValueError):
@@ -194,7 +194,7 @@ def get_pause_boundary(stage: str) -> int | None:
 def clear_stop(stage: str | None = None) -> None:
     """Clear stop request. If stage given, clear only that stage's stop."""
     if stage:
-        path = REC_DATA_DIR / f".stop.{stage}"
+        path = GLIMPSE_DATA_DIR / f".stop.{stage}"
         if path.exists():
             path.unlink()
             logger.info("Stop cleared for %s", stage)
@@ -202,7 +202,7 @@ def clear_stop(stage: str | None = None) -> None:
         if STOP_FILE.exists():
             STOP_FILE.unlink()
             logger.info("Stop cleared")
-        for f in REC_DATA_DIR.glob(".stop.*"):
+        for f in GLIMPSE_DATA_DIR.glob(".stop.*"):
             f.unlink()
             logger.info("Stop cleared for %s", f.name.split(".", 2)[2])
 
@@ -210,6 +210,6 @@ def clear_stop(stage: str | None = None) -> None:
 def clear_pause(stage: str | None = None) -> None:
     """Clear pause files. If stage given, clear only that stage's pause."""
     pattern = f".pause.{stage}.*" if stage else ".pause.*"
-    for f in REC_DATA_DIR.glob(pattern):
+    for f in GLIMPSE_DATA_DIR.glob(pattern):
         f.unlink()
         logger.info("Pause cleared: %s", f.name)

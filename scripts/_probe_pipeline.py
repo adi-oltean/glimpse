@@ -17,7 +17,7 @@ import os
 import sys
 from pathlib import Path
 
-STAGES_DIR = Path(os.environ.get("REC_DATA_DIR", "rec-data")) / "logs" / "stages"
+STAGES_DIR = Path(os.environ.get("GLIMPSE_DATA_DIR", "glimpse-data")) / "logs" / "stages"
 
 
 def main() -> int:

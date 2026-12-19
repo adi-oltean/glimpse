@@ -344,7 +344,7 @@ function toggleFilter(key, value) {
   fetchCandidates().then(() => { render(); if (state.scatter) drawScatter(); });
   pushScatterState();
 }
-const SEARCH_HISTORY_KEY = 'rec_search_history';
+const SEARCH_HISTORY_KEY = 'glimpse_search_history';
 const SEARCH_HISTORY_MAX = 15;
 
 function getSearchHistory() {

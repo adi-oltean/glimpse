@@ -43,8 +43,8 @@ def _patch_dirs(tmp_path):
     from src import state_db as sdb_mod
     return {
         "cfg_cand": cfg.CANDIDATES_DIR,
-        "cfg_rec": cfg.REC_DATA_DIR,
-        "sdb_rdd": sdb_mod.REC_DATA_DIR,
+        "cfg_data_dir": cfg.GLIMPSE_DATA_DIR,
+        "sdb_rdd": sdb_mod.GLIMPSE_DATA_DIR,
     }
 
 
@@ -52,16 +52,16 @@ def _apply_patches(tmp_path, saved):
     import src.config as cfg
     from src import state_db as sdb_mod
     cfg.CANDIDATES_DIR = tmp_path
-    cfg.REC_DATA_DIR = tmp_path
-    sdb_mod.REC_DATA_DIR = tmp_path
+    cfg.GLIMPSE_DATA_DIR = tmp_path
+    sdb_mod.GLIMPSE_DATA_DIR = tmp_path
 
 
 def _restore_patches(saved):
     import src.config as cfg
     from src import state_db as sdb_mod
     cfg.CANDIDATES_DIR = saved["cfg_cand"]
-    cfg.REC_DATA_DIR = saved["cfg_rec"]
-    sdb_mod.REC_DATA_DIR = saved["sdb_rdd"]
+    cfg.GLIMPSE_DATA_DIR = saved["cfg_data_dir"]
+    sdb_mod.GLIMPSE_DATA_DIR = saved["sdb_rdd"]
 
 
 # --- State Cache Tests ---

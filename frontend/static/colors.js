@@ -1,5 +1,5 @@
 /**
- * Color configuration for rec UI.
+ * Color configuration for Glimpse UI.
  *
  * Tier colors: fixed palette for the 7 tier/screening categories.
  * Score colors: continuous rainbow gradient mapped to the realistic

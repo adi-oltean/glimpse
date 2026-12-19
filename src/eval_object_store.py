@@ -2,7 +2,7 @@
 
 Source-of-truth for agent run outputs. Files at:
 
-    rec-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml
+    glimpse-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml
 
 are immutable, content-addressed (by transitive `input_hash`), and form
 the authoritative record of "this agent ran on this candidate with this

@@ -41,7 +41,7 @@ When the daily integrity verifier reports drift that the framework
 cannot self-heal, the operator decides what to do. Steps:
 
 1. **Verifier reports**: `data_integrity_verifier` (P7 / F8) writes
-   `rec-data/logs/data_integrity/{date}.jsonl` and surfaces a count on the
+   `glimpse-data/logs/data_integrity/{date}.jsonl` and surfaces a count on the
    status page banner.
 2. **Operator inspects**: reads the log, identifies which candidates /
    crews / agents are stale.

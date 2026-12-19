@@ -60,4 +60,4 @@ Stored in `state.yaml` at `pre-screen.{crew}` and `screen.{crew}`:
 
 - `src/agents/screen.py` — screen_candidate(), run_screening()
 - `src/state_db.py` — STAGE_DEPS, REJECT_TIERS, get_work() tier filtering
-- `rec-config/agent-crews/v2-default.yaml` — screening config
+- `glimpse-config/agent-crews/v2-default.yaml` — screening config

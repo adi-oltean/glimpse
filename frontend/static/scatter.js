@@ -599,10 +599,10 @@ function showAxisPicker(which, refresh) {
 
   // localStorage persistence
   function getSavedCols() {
-    try { return JSON.parse(localStorage.getItem('rec_pickerGroupCols') || '{}'); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem('glimpse_pickerGroupCols') || '{}'); } catch { return {}; }
   }
   function getSavedOrder() {
-    try { return JSON.parse(localStorage.getItem('rec_pickerGroupOrder') || '[]'); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem('glimpse_pickerGroupOrder') || '[]'); } catch { return []; }
   }
   function defaultCols(n) {
     if (n <= 8) return 1;
@@ -669,7 +669,7 @@ function showAxisPicker(which, refresh) {
   // Render
   let html = '<div class="axis-picker-header" style="display:flex;justify-content:space-between;align-items:center">';
   html += '<span>Select ' + which.toUpperCase() + ' axis</span>';
-  html += '<button onclick="localStorage.removeItem(\'rec_pickerGroupCols\');localStorage.removeItem(\'rec_pickerGroupOrder\');showAxisPicker(\'' + which + '\',true)" style="background:none;border:1px solid var(--border);color:var(--text2);font-size:9px;padding:1px 6px;border-radius:3px;cursor:pointer">Reset layout</button>';
+  html += '<button onclick="localStorage.removeItem(\'glimpse_pickerGroupCols\');localStorage.removeItem(\'glimpse_pickerGroupOrder\');showAxisPicker(\'' + which + '\',true)" style="background:none;border:1px solid var(--border);color:var(--text2);font-size:9px;padding:1px 6px;border-radius:3px;cursor:pointer">Reset layout</button>';
   html += '</div>';
   html += '<div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">';
   html += '<input type="text" id="axis-search" placeholder="Filter dimensions..." style="flex:1;padding:4px 8px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:12px;outline:none" oninput="filterAxisPicker(this.value)">';
@@ -700,10 +700,10 @@ function showAxisPicker(which, refresh) {
 
 function _pickerCols(groupName, delta) {
   try {
-    const cols = JSON.parse(localStorage.getItem('rec_pickerGroupCols') || '{}');
+    const cols = JSON.parse(localStorage.getItem('glimpse_pickerGroupCols') || '{}');
     const cur = cols[groupName] || 1;
     cols[groupName] = Math.max(1, Math.min(6, cur + delta));
-    localStorage.setItem('rec_pickerGroupCols', JSON.stringify(cols));
+    localStorage.setItem('glimpse_pickerGroupCols', JSON.stringify(cols));
   } catch {}
   const picker = document.getElementById('axis-picker');
   if (picker) showAxisPicker(picker._which, true);
@@ -721,7 +721,7 @@ function _pickerDrop(targetGroup, event) {
     if (srcIdx >= 0 && tgtIdx >= 0) {
       order.splice(srcIdx, 1);
       order.splice(tgtIdx, 0, srcGroup);
-      localStorage.setItem('rec_pickerGroupOrder', JSON.stringify(order));
+      localStorage.setItem('glimpse_pickerGroupOrder', JSON.stringify(order));
     }
   } catch {}
   const picker = document.getElementById('axis-picker');

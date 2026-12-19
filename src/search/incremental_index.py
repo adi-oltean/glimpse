@@ -67,7 +67,7 @@ def _rebuild_scatter_cache(client, coll_name: str, crew: str) -> None:
     """
     import msgpack
     from pathlib import Path
-    from src.config import REC_DATA_DIR
+    from src.config import GLIMPSE_DATA_DIR
     from src.ranking import load_candidate_scores
     from src.ranking_stage import rankings_cache_path
 
@@ -169,7 +169,7 @@ def _rebuild_scatter_cache(client, coll_name: str, crew: str) -> None:
         axes.append({"key": f"scores.{dim}", "label": f"{short_agent}:{dname}"})
 
     # Write cache
-    cache_dir = REC_DATA_DIR / "scatter" / crew
+    cache_dir = GLIMPSE_DATA_DIR / "scatter" / crew
     cache_dir.mkdir(parents=True, exist_ok=True)
     cache_file = cache_dir / "cache.msgpack"
     data = {"candidates": candidates, "axes": axes, "total": len(candidates)}

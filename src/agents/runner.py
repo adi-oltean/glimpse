@@ -7,7 +7,7 @@ import yaml
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.config import REC_CONFIGS_DIR
+from src.config import GLIMPSE_CONFIGS_DIR
 from src.candidate_paths import evaluations_dir as _evaluations_dir, get_resume_text as _get_resume_text_by_id
 from src.sanitizer import sanitize_extracted_json
 from src.models.candidate import Candidate, Evaluation
@@ -21,7 +21,7 @@ def load_agent_config(path: Path) -> dict:
 
 
 def load_all_agent_configs() -> list[dict]:
-    agents_dir = REC_CONFIGS_DIR / "agents"
+    agents_dir = GLIMPSE_CONFIGS_DIR / "agents"
     configs = []
     for path in sorted(agents_dir.glob("*.yaml")):
         try:
@@ -141,8 +141,8 @@ def build_agent_prompt(agent_config: dict, candidate_profile: str,
         # Load from external prompt file
         prompt_path = agent_config.get("prompt_path", "")
         if prompt_path:
-            from src.config import REC_CONFIGS_DIR
-            pf = REC_CONFIGS_DIR / prompt_path
+            from src.config import GLIMPSE_CONFIGS_DIR
+            pf = GLIMPSE_CONFIGS_DIR / prompt_path
             if pf.exists():
                 template = pf.read_text().strip()
 
@@ -168,8 +168,8 @@ def build_agent_prompt(agent_config: dict, candidate_profile: str,
         # Try full JD markdown file first
         jd_path = job_config.get("jd_path", "")
         if jd_path:
-            from src.config import REC_CONFIGS_DIR
-            jd_file = REC_CONFIGS_DIR / jd_path
+            from src.config import GLIMPSE_CONFIGS_DIR
+            jd_file = GLIMPSE_CONFIGS_DIR / jd_path
             if jd_file.exists():
                 job_reqs_text = jd_file.read_text().strip()
 

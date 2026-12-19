@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.config import DEMO_MODE, REC_DATA_DIR
+from src.config import DEMO_MODE, GLIMPSE_DATA_DIR
 from src.shutdown import should_stop, clear_stop
 
 logging.basicConfig(

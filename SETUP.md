@@ -4,7 +4,7 @@ Use [the generated demo](README.md) to explore the application without connectin
 
 ## Storage
 
-* Keep the code, private configuration and private data in separate checkouts. Use absolute paths for `REC_CONFIGS_DIR` and `REC_DATA_DIR` in a local `.env` file. They default to `rec-config/` and `rec-data/` inside the application checkout. Never point a published example repository at live inputs.
+* Keep the code, private configuration and private data in separate checkouts. Use absolute paths for `GLIMPSE_CONFIGS_DIR` and `GLIMPSE_DATA_DIR` in a local `.env` file. They default to `glimpse-config/` and `glimpse-data/` inside the application checkout. Never point a published example repository at live inputs.
 * The configuration tree contains `jobs/`, `agent-crews/`, `agents/` and `ranking/`. The [agent specification](docs/specs/agents.md) describes their layout. Define your own job IDs, model identifiers, criteria and prompt files. The demo identifiers cannot be used for inference.
 * The data tree holds `candidates/`, generated evaluations, feedback, StateDB files, logs and caches. Treat the search index, logs, annotations and backups as sensitive. Avoid committing personal data and credentials, including to the examples. Use synthetic examples only for issues, tests and screenshots.
 

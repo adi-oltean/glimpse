@@ -1,7 +1,6 @@
 """Shared test fixtures.
 
-All tests that touch candidate data use a temporary directory,
-not the real rec-data/candidates/.
+Tests use a temporary directory for candidate data.
 """
 
 import os
@@ -16,10 +15,13 @@ from scripts.generate_demo import write_config
 # Never read a developer's .env, job definitions or applicant files in unit tests.
 _sandbox = tempfile.TemporaryDirectory()
 _root = Path(_sandbox.name)
-(_root / "rec-data" / "candidates").mkdir(parents=True)
-write_config(_root / "rec-config")
-os.environ.update(REC_DEMO="1", REC_DATA_DIR=str(_root / "rec-data"),
-                  REC_CONFIGS_DIR=str(_root / "rec-config"))
+(_root / "glimpse-data" / "candidates").mkdir(parents=True)
+write_config(_root / "glimpse-config")
+os.environ.update(
+    GLIMPSE_DEMO="1",
+    GLIMPSE_DATA_DIR=str(_root / "glimpse-data"),
+    GLIMPSE_CONFIGS_DIR=str(_root / "glimpse-config"),
+)
 
 import src.candidate_paths as cp
 import src.config as cfg

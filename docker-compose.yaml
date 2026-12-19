@@ -3,13 +3,13 @@ x-app: &app
   build: .
   env_file: .env
   environment:
-    REC_DATA_DIR: /data
-    REC_CONFIGS_DIR: /config
+    GLIMPSE_DATA_DIR: /data
+    GLIMPSE_CONFIGS_DIR: /config
     TYPESENSE_HOST: typesense
     TYPESENSE_PORT: "8108"
   volumes:
-    - ${REC_DATA_DIR:-./rec-data}:/data
-    - ${REC_CONFIGS_DIR:-./rec-config}:/config:ro
+    - ${GLIMPSE_DATA_DIR:-./glimpse-data}:/data
+    - ${GLIMPSE_CONFIGS_DIR:-./glimpse-config}:/config:ro
 
 services:
   typesense:

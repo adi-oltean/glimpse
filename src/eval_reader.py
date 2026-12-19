@@ -16,11 +16,11 @@ from pathlib import Path
 
 import yaml
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-CANDIDATES_DIR = REC_DATA_DIR / "candidates"
+CANDIDATES_DIR = GLIMPSE_DATA_DIR / "candidates"
 DEFAULT_CREW = "v2-default"
 
 

@@ -11,11 +11,11 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-STATUS_FILE = REC_DATA_DIR / ".pipeline_status.yaml"
+STATUS_FILE = GLIMPSE_DATA_DIR / ".pipeline_status.yaml"
 
 
 def _anonymize(text: str) -> str:

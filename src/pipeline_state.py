@@ -1,6 +1,6 @@
 """Per-candidate pipeline state tracking.
 
-Each candidate has a lightweight YAML file in rec-data/candidates/{id}/state.yaml
+Each candidate has a lightweight YAML file in glimpse-data/candidates/{id}/state.yaml
 tracking what happened at each pipeline stage: timestamp, success, input hash,
 model used, etc.
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 

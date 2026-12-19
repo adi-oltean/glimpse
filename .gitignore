@@ -11,13 +11,14 @@ dist/
 *.egg-info/
 .mypy_cache/
 .pytest_cache/
-rec-data/
-rec-config/
+# Exclude private checkouts, including those with an older project name.
+*-data/
+*-config/
+*-configs/
 .demo/
 *.msgpack
 .envrc
 *.sock
-rec-configs/
 logs/
 *.log
 *.jsonl

@@ -72,14 +72,14 @@ eval stages. All crew-aware stages use crew-specific provenance:
 
 ## Stop & Pause
 
-Control files in `rec-data/`. Checked at top of each candidate loop.
+Control files in `glimpse-data/`. Checked at top of each candidate loop.
 
 ### Stop
 
 ```bash
-touch rec-data/.stop               # stop everything
-touch rec-data/.stop.screening     # stop one stage
-rm rec-data/.stop*                 # resume all
+touch glimpse-data/.stop               # stop everything
+touch glimpse-data/.stop.screening     # stop one stage
+rm glimpse-data/.stop*                 # resume all
 ```
 
 Global `.stop` overrides per-stage stops. Stage finishes current candidate then exits.
@@ -87,8 +87,8 @@ Global `.stop` overrides per-stage stops. Stage finishes current candidate then 
 ### Pause
 
 ```bash
-touch rec-data/.pause.screening.after_3002   # pause at boundary
-rm rec-data/.pause*                                  # resume
+touch glimpse-data/.pause.screening.after_3002   # pause at boundary
+rm glimpse-data/.pause*                                  # resume
 ```
 
 Processes candidates up to boundary ID then idles. Candidates ordered by ascending GH ID (≈ temporal order).

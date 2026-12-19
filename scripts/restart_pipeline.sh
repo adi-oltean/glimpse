@@ -11,8 +11,8 @@ stop_pipeline 120
 .venv/bin/python -c "import sys; sys.path.insert(0,'.'); from src.shutdown import clear_stop; clear_stop()" 2>/dev/null
 
 # Truncate stderr log so each restart leaves a clean forensic trail.
-mkdir -p "$REC_DATA_DIR/logs"
-STDERR_LOG="$REC_DATA_DIR/logs/pipeline-stderr.log"
+mkdir -p "$GLIMPSE_DATA_DIR/logs"
+STDERR_LOG="$GLIMPSE_DATA_DIR/logs/pipeline-stderr.log"
 : > "$STDERR_LOG"
 
 RESTART_TS=$(date +%s)

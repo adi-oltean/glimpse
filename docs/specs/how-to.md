@@ -19,9 +19,9 @@ See: [pipeline.md](pipeline.md), [statedb.md](statedb.md)
 
 ## Add a New Agent
 
-1. **Create agent config** — `rec-config/agents/{name}.yaml` (metadata, dimensions)
-2. **Create prompt file** — `rec-config/agents/{name}.prompt.md`
-3. **Add to crew** — `rec-config/agent-crews/v2-default.yaml` agents list
+1. **Create agent config** — `glimpse-config/agents/{name}.yaml` (metadata, dimensions)
+2. **Create prompt file** — `glimpse-config/agents/{name}.prompt.md`
+3. **Add to crew** — `glimpse-config/agent-crews/v2-default.yaml` agents list
 4. **Decide: screening or eval** — add to `screening.agents` list (screening) or leave in main agents list (eval)
 5. **Pipeline auto-discovers** — `_build_stages()` reads crew agents list, creates eval-{name} stage
 6. **No code change needed** unless agent has special behavior
@@ -30,17 +30,17 @@ See: [agents.md](agents.md), [evaluation.md](evaluation.md)
 
 ## Change a Prompt
 
-1. **Edit the .prompt.md file** — `rec-config/agents/{name}.prompt.md`
+1. **Edit the .prompt.md file** — `glimpse-config/agents/{name}.prompt.md`
 2. **No restart needed** — prompts loaded from disk on each run
 3. **Config hash changes automatically** — hash includes prompt content
 4. **`agents_needing_eval()`** detects stale hash → pipeline re-evaluates
-5. **Commit** the prompt file to rec-config repo
+5. **Commit** the prompt file to glimpse-config repo
 
 See: [agents.md](agents.md)
 
 ## Switch Screening Config
 
-1. **Edit crew YAML** — `rec-config/agent-crews/v2-default.yaml`
+1. **Edit crew YAML** — `glimpse-config/agent-crews/v2-default.yaml`
    - `screening.reject_below`: change threshold
    - `screening.agents`: add/remove screening agents
    - `screening.combine`: threshold vs average
@@ -89,7 +89,7 @@ See: [statedb.md](statedb.md)
 
 ## Monitor Costs
 
-1. **Usage logs** — `rec-data/logs/usage/{date}.jsonl` (ground truth, per-call)
-2. **Cost summary** — `python tmp/rw/backfill_costs.py` generates `rec-data/.cost_summary.json`
+1. **Usage logs** — `glimpse-data/logs/usage/{date}.jsonl` (ground truth, per-call)
+2. **Cost summary** — `python tmp/rw/backfill_costs.py` generates `glimpse-data/.cost_summary.json`
 3. **Status page** — shows total cost in header
 4. **Per-agent costs** — `python tmp/ro/cost_clean.py` for detailed breakdown

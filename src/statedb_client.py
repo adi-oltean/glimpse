@@ -10,11 +10,11 @@ import logging
 
 import httpx
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-SOCKET_PATH = REC_DATA_DIR / ".statedb.sock"
+SOCKET_PATH = GLIMPSE_DATA_DIR / ".statedb.sock"
 _BASE = "http://statedb"
 
 # Epoch tracking: detect StateDB restarts

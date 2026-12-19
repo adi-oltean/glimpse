@@ -45,7 +45,7 @@ def test_v1_legacy_no_overall_score_field_needs_eval():
     """
     prov = {
         "config_hash": HASH,
-        "config_path": f"rec-config/agents/{AGENT}.yaml",
+        "config_path": f"glimpse-config/agents/{AGENT}.yaml",
         "output_path": f"evaluations/{CREW}/{AGENT}_{HASH}.yaml",
         "model": "unknown",
         "blind": True,

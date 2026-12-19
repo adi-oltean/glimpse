@@ -1,15 +1,15 @@
 """Candidate file path resolver.
 
-All per-candidate data lives in rec-data/candidates/{id}/.
-Old scattered directories have been moved to rec-data/old/.
+All per-candidate data lives in glimpse-data/candidates/{id}/.
+Old scattered directories have been moved to glimpse-data/old/.
 """
 
 import os
 from contextlib import contextmanager
 from pathlib import Path
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
-CANDIDATES_BASE = REC_DATA_DIR / "candidates"
+CANDIDATES_BASE = GLIMPSE_DATA_DIR / "candidates"
 
 
 def profile_path(candidate_id: int) -> Path:

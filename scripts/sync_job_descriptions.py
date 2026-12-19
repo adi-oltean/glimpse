@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from dotenv import load_dotenv
-from src.config import DEMO_MODE, load_job_configs, REC_CONFIGS_DIR
+from src.config import DEMO_MODE, load_job_configs, GLIMPSE_CONFIGS_DIR
 
 if not DEMO_MODE:
     load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -23,7 +23,7 @@ if not DEMO_MODE:
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-JOBS_DIR = REC_CONFIGS_DIR / "jobs"
+JOBS_DIR = GLIMPSE_CONFIGS_DIR / "jobs"
 
 
 def fetch_job_description(api_key: str, job_id: int) -> tuple[str, str]:

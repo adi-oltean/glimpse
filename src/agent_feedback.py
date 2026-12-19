@@ -11,11 +11,11 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-AGENT_FEEDBACK_DIR = REC_DATA_DIR / "agent-feedback"
+AGENT_FEEDBACK_DIR = GLIMPSE_DATA_DIR / "agent-feedback"
 
 
 class DimensionFeedback(BaseModel):

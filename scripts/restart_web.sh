@@ -7,8 +7,8 @@ source "$(dirname "$0")/_service_helpers.sh"
 kill_by_pattern "uvicorn src.api.main:app" "Web server" 15
 
 # Truncate stderr log so each restart leaves a clean forensic trail.
-mkdir -p "$REC_DATA_DIR/logs"
-STDERR_LOG="$REC_DATA_DIR/logs/web-stderr.log"
+mkdir -p "$GLIMPSE_DATA_DIR/logs"
+STDERR_LOG="$GLIMPSE_DATA_DIR/logs/web-stderr.log"
 : > "$STDERR_LOG"
 
 _log "START Web: launching"

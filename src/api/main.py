@@ -1,4 +1,4 @@
-"""rec -- Candidate Discovery and Evaluation System."""
+"""Glimpse -- Candidate Discovery and Evaluation System."""
 
 import json
 import logging
@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.config import CANDIDATES_DIR, LOGS_DIR, PROJECT_ROOT, REC_CONFIGS_DIR, DEMO_MODE, load_job_configs
+from src.config import CANDIDATES_DIR, LOGS_DIR, PROJECT_ROOT, GLIMPSE_CONFIGS_DIR, DEMO_MODE, load_job_configs
 from src.candidate_paths import evaluations_dir as _evaluations_dir, get_resume_text as _get_resume_text_by_id, cv_path
 from src.models.candidate import Candidate, load_candidate_yaml
 # perf_log removed — web perf logging now in middleware + logs/web/
@@ -49,7 +49,7 @@ async def lifespan(app: FastAPI):
     # Check StateDB process is reachable
     from src.statedb_client import is_available as _statedb_ok
     statedb_ready = _statedb_ok()
-    logger.info("rec API started (typesense_ready=%s, statedb=%s)", app.state.ts_ready, statedb_ready)
+    logger.info("Glimpse API started (typesense_ready=%s, statedb=%s)", app.state.ts_ready, statedb_ready)
 
     # No local caches — everything from StateDB (pre-warmed there)
     yield
@@ -58,7 +58,7 @@ async def lifespan(app: FastAPI):
 from fastapi.middleware.gzip import GZipMiddleware
 
 app = FastAPI(
-    title="rec",
+    title="Glimpse",
     description="Candidate discovery and evaluation system",
     lifespan=lifespan,
 )
@@ -154,7 +154,7 @@ def _index_html_with_cache_bust() -> Response:
     html = (FRONTEND_DIR / "index.html").read_text()
     if DEMO_MODE:
         html = html.replace("<body>", '<body data-demo="true">').replace(
-            "<span>rec</span> candidates", "<span>rec</span> · Synthetic demo")
+            "<small>Candidates</small>", "<small>Synthetic demo</small>")
     html = re.sub(
         r'src="/static/([^"?]+\.js)"',
         rf'src="/static/\1?v={_BUILD_VERSION}"',
@@ -289,7 +289,7 @@ async def get_stuck_candidates():
             "root_cause": _root_cause(cid, stage),
             "last_failure": info["last_ts"],
             "greenhouse_url": f"https://app8.greenhouse.io/people/{cid}",
-            "rec_url": f"/candidate/{cid}",
+            "candidate_url": f"/candidate/{cid}",
         })
 
     stuck.sort(key=lambda x: (-x["fail_count"], x["stage"]))
@@ -1320,7 +1320,7 @@ async def get_reputation():
     global _reputation_cache
     if _reputation_cache is None:
         import yaml as _yaml
-        rep_path = REC_CONFIGS_DIR / "reputation.yaml"
+        rep_path = GLIMPSE_CONFIGS_DIR / "reputation.yaml"
         if rep_path.exists():
             with open(rep_path) as f:
                 _reputation_cache = _yaml.safe_load(f) or {}

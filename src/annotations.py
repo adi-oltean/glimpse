@@ -13,11 +13,11 @@ from uuid import uuid4
 import yaml
 from pydantic import BaseModel, Field
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-ANNOTATIONS_DIR = REC_DATA_DIR / "annotations"
+ANNOTATIONS_DIR = GLIMPSE_DATA_DIR / "annotations"
 
 
 class Annotation(BaseModel):

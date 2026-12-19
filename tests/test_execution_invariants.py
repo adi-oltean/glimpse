@@ -354,8 +354,8 @@ def test_R10_pause_global_makes_loop_sleep(tmp_path):
 
     pause_file = tmp_path / ".pause"
     pause_file.touch()
-    assert should_pause(rec_data_dir=tmp_path) is True
-    assert should_kill(rec_data_dir=tmp_path) is False
+    assert should_pause(data_dir=tmp_path) is True
+    assert should_kill(data_dir=tmp_path) is False
 
 
 def test_R10_pause_per_stage_only_affects_that_stage(tmp_path):
@@ -363,8 +363,8 @@ def test_R10_pause_per_stage_only_affects_that_stage(tmp_path):
     from src.shutdown import should_pause
 
     (tmp_path / ".pause.eval-detector-intern").touch()
-    assert should_pause("eval-detector-intern", rec_data_dir=tmp_path) is True
-    assert should_pause("eval-advocate-projects", rec_data_dir=tmp_path) is False
+    assert should_pause("eval-detector-intern", data_dir=tmp_path) is True
+    assert should_pause("eval-advocate-projects", data_dir=tmp_path) is False
 
 
 def test_R10_kill_global_makes_loop_exit(tmp_path):
@@ -372,8 +372,8 @@ def test_R10_kill_global_makes_loop_exit(tmp_path):
     from src.shutdown import should_kill
 
     (tmp_path / ".kill").touch()
-    assert should_kill(rec_data_dir=tmp_path) is True
-    assert should_kill("any-stage", rec_data_dir=tmp_path) is True
+    assert should_kill(data_dir=tmp_path) is True
+    assert should_kill("any-stage", data_dir=tmp_path) is True
 
 
 def test_R10_legacy_stop_treated_as_kill_alias(tmp_path):
@@ -381,7 +381,7 @@ def test_R10_legacy_stop_treated_as_kill_alias(tmp_path):
     from src.shutdown import should_kill
 
     (tmp_path / ".stop").touch()
-    assert should_kill(rec_data_dir=tmp_path) is True
+    assert should_kill(data_dir=tmp_path) is True
 
 
 # ============================================================================

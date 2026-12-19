@@ -38,7 +38,7 @@ in `src/candidate_paths.py` (plan 18 F6); writes are atomic
 (write-then-rename in `save_candidate_yaml`).
 
 **Per-run object store** (plan 18 R7): agent runs land at
-`rec-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml`.
+`glimpse-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml`.
 Multiple input_hashes coexist as siblings in the agent's directory.
 state.yaml stores the `input_hash` pointer per agent; the file is the
 source of truth. See [provenance.md](provenance.md) for the schema.
@@ -83,7 +83,7 @@ stage dependencies and [screening.md](screening.md) for gate logic.
 
 ## Cache Layer
 
-Three msgpack caches live in `rec-data/`. All are derived data — safe to
+Three msgpack caches live in `glimpse-data/`. All are derived data — safe to
 delete (rebuilt automatically or on next cycle).
 
 | Cache | File | Built by | Trigger | Contents |
@@ -187,7 +187,7 @@ migration procedure.
 3. Restart StateDB (cold load from YAML)
 
 **Never delete**:
-- `rec-data/candidates/{id}/evaluations/` — old crew eval files are provenance
+- `glimpse-data/candidates/{id}/evaluations/` — old crew eval files are provenance
 - `profile.yaml` — only gh_sync should create/update
 - `.backoff` file while pipeline is running
 

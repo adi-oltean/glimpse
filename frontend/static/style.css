@@ -45,6 +45,7 @@ a:hover { text-decoration: underline; }
 /* Header */
 .logo { font-size: 20px; font-weight: 600; margin-bottom: 24px; color: var(--text); }
 .logo span { color: rgb(180,130,255); }
+.logo small { font-size: 13px; color: var(--text2); white-space: nowrap; }
 
 /* Search */
 .search-box {

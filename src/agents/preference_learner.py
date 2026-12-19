@@ -18,13 +18,13 @@ from pathlib import Path
 
 import yaml
 
-from src.config import CANDIDATES_DIR, REC_DATA_DIR
+from src.config import CANDIDATES_DIR, GLIMPSE_DATA_DIR
 from src.candidate_paths import get_resume_text as _get_resume_text_by_id
 from src.models.candidate import Candidate, load_all_candidates, load_candidate_yaml
 
 logger = logging.getLogger(__name__)
 
-PREFERENCES_DIR = REC_DATA_DIR / "preferences"
+PREFERENCES_DIR = GLIMPSE_DATA_DIR / "preferences"
 
 ANALYSIS_PROMPT = """You are analyzing hiring decisions to learn preferences. Today is {today}.
 
@@ -253,7 +253,7 @@ def analyze_preferences(
 
 
 def save_preferences(preferences: dict, name: str = "reviewer-rejections") -> Path:
-    """Save learned preferences to rec-data/preferences/."""
+    """Save learned preferences to glimpse-data/preferences/."""
     PREFERENCES_DIR.mkdir(parents=True, exist_ok=True)
 
     output = {

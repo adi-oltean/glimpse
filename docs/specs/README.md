@@ -1,6 +1,6 @@
-# rec — System Specifications
+# Glimpse — System Specifications
 
-Authoritative specs for the rec candidate evaluation system. Consult these
+Authoritative specs for the Glimpse candidate evaluation system. Consult these
 before adding, removing, or modifying any component.
 
 | Spec | Covers |

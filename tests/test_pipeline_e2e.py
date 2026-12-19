@@ -18,8 +18,8 @@ def test_demo(tmp_path):
     output = tmp_path / "example"
     result = generate(output)
     assert result.returncode == 0, result.stderr
-    data = output / "rec-data"
-    config = output / "rec-config"
+    data = output / "glimpse-data"
+    config = output / "glimpse-config"
     assert (data / ".synthetic").exists() and (config / ".synthetic").exists()
     assert len(list((data / "candidates").iterdir())) == 4
     assert generate(output).returncode != 0
@@ -62,16 +62,20 @@ async def test_demo_has_no_live_actions(monkeypatch, anyio_backend):
         _get_client()
     assert _get_config() == ("", "")
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        home = await client.get("/")
+        assert home.status_code == 200
+        assert 'data-demo="true"' in home.text
+        assert "Glimpse" in home.text and "Synthetic demo" in home.text
         for action in ("reject", "unreject", "advance"):
             response = await client.post(f"/api/candidates/1001/{action}")
             assert response.status_code == 403
 
 
 def test_no_partial_output(tmp_path):
-    existing = tmp_path / "rec-data"
+    existing = tmp_path / "glimpse-data"
     existing.mkdir()
     sentinel = existing / "test.txt"
     sentinel.write_text("untouched")
     assert generate(tmp_path).returncode != 0
-    assert not (tmp_path / "rec-config").exists()
+    assert not (tmp_path / "glimpse-config").exists()
     assert sentinel.read_text() == "untouched"

@@ -94,7 +94,7 @@ def test_load_from_disk(monkeypatch):
     """Test loading state files from disk.
 
     Patches both `cfg.CANDIDATES_DIR` (so the YAML scan uses the temp
-    dir) and `state_db.REC_DATA_DIR` (so the .state_cache.msgpack lookup
+    dir) and `state_db.GLIMPSE_DATA_DIR` (so the .state_cache.msgpack lookup
     doesn't load the real production cache).
     """
     with tempfile.TemporaryDirectory() as tmp:
@@ -112,7 +112,7 @@ def test_load_from_disk(monkeypatch):
         import src.config as cfg
         import src.state_db as sd
         monkeypatch.setattr(cfg, "CANDIDATES_DIR", candidates_dir)
-        monkeypatch.setattr(sd, "REC_DATA_DIR", tmp_path)
+        monkeypatch.setattr(sd, "GLIMPSE_DATA_DIR", tmp_path)
 
         db = StateDB()
         count = db.load()

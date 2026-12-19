@@ -32,7 +32,7 @@ def _run_probe(script: str, *args: str, cwd: Path | None = None) -> tuple[int, s
         capture_output=True,
         text=True,
         cwd=str(cwd or REPO_ROOT),
-        env={**os.environ, "REC_DATA_DIR": str(cwd)} if cwd else None,
+        env={**os.environ, "GLIMPSE_DATA_DIR": str(cwd)} if cwd else None,
         timeout=10,
     )
     return result.returncode, result.stderr

@@ -45,7 +45,7 @@ Implementation: `src/agents/data_integrity_verifier.py` runs as the LAST
 pipeline stage on a daily interval. Walks `state.yaml::eval.{crew}.agents.{name}.input_hash`
 pointers, checks each points to an existing object file at
 `evaluations/{crew}/{agent}/{input_hash}.yaml`, reports drift to
-`rec-data/logs/data_integrity/{date}.jsonl`. **Never auto-fixes.** Backfill is
+`glimpse-data/logs/data_integrity/{date}.jsonl`. **Never auto-fixes.** Backfill is
 operator-triggered (see [backfill.md](backfill.md)).
 
 ### R3 — Per-agent `deps` field; cycle rejection at crew load
@@ -88,7 +88,7 @@ needed.
 
 Layout:
 ```
-rec-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml
+glimpse-data/candidates/{cid}/evaluations/{crew}/{agent}/{input_hash}.yaml
 ```
 
 ### R6 — Old eval YAML files preserved as forensic archive
@@ -163,11 +163,11 @@ Implementation: `src/shutdown.py` exposes `should_pause`, `should_kill`,
 
 ## How to add a new agent
 
-1. Create `rec-config/agents/{name}.yaml` with at minimum `name`,
+1. Create `glimpse-config/agents/{name}.yaml` with at minimum `name`,
    `type`, `prompt_path`, `scoring.dimensions`. Add `deps: [...]` if
    the agent consumes other agents' output (R3).
 2. Add the agent name to the relevant crew config in
-   `rec-config/agent-crews/{crew}.yaml`.
+   `glimpse-config/agent-crews/{crew}.yaml`.
 3. The pipeline auto-restarts on crew_hash change. The new agent gets
    its own `eval-{name}` stage, runs through the eval worker, lands at
    `evaluations/{crew}/{name}/{input_hash}.yaml`.

@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Single-process FastAPI server on Unix socket `rec-data/.statedb.sock`.
+Single-process FastAPI server on Unix socket `glimpse-data/.statedb.sock`.
 Holds all candidate state in memory. Sole writer to `state.yaml` files.
 
 **Memory model**: in-memory dict is truth → persisted to disk on update → cached to msgpack for fast restart.
@@ -37,7 +37,7 @@ Holds all candidate state in memory. Sole writer to `state.yaml` files.
 ### Cached Aggregations (refreshed every 60s)
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/sparklines` | 48-bucket activity histograms |
+| GET | `/sparklines` | 48-bucket activity histograms from live counters when the cache is empty |
 | GET | `/stage-detail/{stage}` | Recent activity + cost |
 | GET | `/scatter` | Full scatter plot data |
 | GET | `/perf` | Slow request log |
@@ -56,7 +56,7 @@ are gone from the new StateDB instance).
 
 `POST /backoff {candidate_ids, duration_seconds, persistent}` — excludes
 candidates from work queues and disk writes. `POST /backoff/release` to
-release. If `persistent=true`, IDs written to `rec-data/.backoff` file
+release. If `persistent=true`, IDs written to `glimpse-data/.backoff` file
 and survive StateDB restarts. Migration scripts create this file first.
 
 ## Caching

@@ -629,7 +629,7 @@ def test_judge_validator_accepts_legacy_detector_shell():
     with only config_hash + metadata, no `detected`, no `overall_score`."""
     shell = {
         "config_hash": "40d6b76e",
-        "config_path": "rec-config/agents/detector-intern.yaml",
+        "config_path": "glimpse-config/agents/detector-intern.yaml",
         "output_path": "evaluations/v2-default/detector-intern_40d6b76e.yaml",
         "model": "unknown",
         "blind": True,
@@ -652,7 +652,7 @@ def test_judge_validator_rejects_legacy_shell_for_scoring_agent():
     scoring parent and refused."""
     shell = {
         "config_hash": "abc",
-        "config_path": "rec-config/agents/advocate-projects.yaml",
+        "config_path": "glimpse-config/agents/advocate-projects.yaml",
     }
     with pytest.raises(AggregatorRefused, match="overall_score is None"):
         _validate_parent_for_judge("advocate-projects", shell)
@@ -668,7 +668,7 @@ def test_llm_judge_skips_legacy_detector_shell_in_prompt(monkeypatch, tmp_path):
     )
     cfg = {**CFG_JUDGE, "prompt_path": "j.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
 
     parents = _valid_judge_parents()
     # Replace the detector with a legacy shell
@@ -920,7 +920,7 @@ def test_llm_judge_happy_path(monkeypatch, tmp_path):
     """Full end-to-end with a valid LLM response. Verifies the result
     dict has the correct shape including the new fields."""
     # Stub the prompt template on disk so _build_judge_prompt works
-    # without touching rec-config.
+    # without touching glimpse-config.
     fake_template = tmp_path / "judge.prompt.md"
     fake_template.write_text(
         "You are a judge. Specialists: {l1_evaluations}. "
@@ -928,7 +928,7 @@ def test_llm_judge_happy_path(monkeypatch, tmp_path):
     )
     cfg = {**CFG_JUDGE, "prompt_path": "judge.prompt.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
 
     parents = _valid_judge_parents()
     _patch_llm_call(monkeypatch, _valid_judge_json(parents))
@@ -991,7 +991,7 @@ def test_llm_judge_accepts_detector_parent(monkeypatch, tmp_path):
     fake_template.write_text("{l1_evaluations} {detector_findings}")
     cfg = {**CFG_JUDGE, "prompt_path": "j.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
 
     parents = _valid_judge_parents()  # already includes detector-intern
     _patch_llm_call(monkeypatch, _valid_judge_json(parents))
@@ -1005,7 +1005,7 @@ def test_llm_judge_refuses_unparseable_llm_response(monkeypatch, tmp_path):
     fake_template.write_text("{l1_evaluations}")
     cfg = {**CFG_JUDGE, "prompt_path": "j.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
     _patch_llm_call(monkeypatch, "not json at all")
 
     with pytest.raises(AggregatorRefused, match="not valid JSON"):
@@ -1017,7 +1017,7 @@ def test_llm_judge_refuses_incomplete_llm_response(monkeypatch, tmp_path):
     fake_template.write_text("{l1_evaluations}")
     cfg = {**CFG_JUDGE, "prompt_path": "j.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
 
     parents = _valid_judge_parents()
     partial = _mutate_valid_response(parents, pop_smart_score=True)
@@ -1052,7 +1052,7 @@ def test_llm_judge_fit_score_drives_tier(monkeypatch, tmp_path):
     fake_template.write_text("{l1_evaluations}")
     cfg = {**CFG_JUDGE, "prompt_path": "j.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
 
     parents = _valid_judge_parents()
     # Fit=4.0 (average), other axes high — tier should reflect fit.
@@ -1101,7 +1101,7 @@ def test_run_aggregator_dispatches_llm_judge(monkeypatch, tmp_path):
     fake_template.write_text("{l1_evaluations}")
     cfg = {**CFG_JUDGE, "prompt_path": "j.md"}
     import src.config as _cfg_mod
-    monkeypatch.setattr(_cfg_mod, "REC_CONFIGS_DIR", tmp_path)
+    monkeypatch.setattr(_cfg_mod, "GLIMPSE_CONFIGS_DIR", tmp_path)
 
     parents = _valid_judge_parents()
     _patch_llm_call(monkeypatch, _valid_judge_json(parents))

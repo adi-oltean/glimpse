@@ -14,7 +14,7 @@ from pathlib import Path
 
 import msgpack
 
-from src.config import REC_DATA_DIR
+from src.config import GLIMPSE_DATA_DIR
 from src.ranking import (
     load_candidate_scores,
     weighted_average_rank,
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 def rankings_cache_path(crew: str) -> Path:
     """Per-crew rankings cache file."""
-    d = REC_DATA_DIR / "rankings" / crew
+    d = GLIMPSE_DATA_DIR / "rankings" / crew
     d.mkdir(parents=True, exist_ok=True)
     return d / "cache.msgpack"
 

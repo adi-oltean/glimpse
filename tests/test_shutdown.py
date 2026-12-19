@@ -7,17 +7,17 @@ import src.shutdown as shutdown
 
 
 def _with_tmp_data_dir(fn):
-    """Run fn with a temporary REC_DATA_DIR."""
-    old = shutdown.REC_DATA_DIR
+    """Run fn with a temporary GLIMPSE_DATA_DIR."""
+    old = shutdown.GLIMPSE_DATA_DIR
     old_stop = shutdown.STOP_FILE
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
-        shutdown.REC_DATA_DIR = tmp_path
+        shutdown.GLIMPSE_DATA_DIR = tmp_path
         shutdown.STOP_FILE = tmp_path / ".stop"
         try:
             fn(tmp_path)
         finally:
-            shutdown.REC_DATA_DIR = old
+            shutdown.GLIMPSE_DATA_DIR = old
             shutdown.STOP_FILE = old_stop
 
 

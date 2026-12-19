@@ -14,12 +14,12 @@ from pathlib import Path
 
 import yaml
 
-from src.config import REC_CONFIGS_DIR
+from src.config import GLIMPSE_CONFIGS_DIR
 from src.candidate_paths import evaluations_dir as _cand_evals_dir
 
 logger = logging.getLogger(__name__)
 
-AGENT_CREWS_DIR = REC_CONFIGS_DIR / "agent-crews"
+AGENT_CREWS_DIR = GLIMPSE_CONFIGS_DIR / "agent-crews"
 MAX_ACTIVE_SETS = 5
 
 
@@ -35,7 +35,7 @@ def config_hash(config: dict, blind: bool = True, model: str = "") -> str:
     # Include prompt file content in hash if using external prompt
     prompt_path = config.get("prompt_path", "")
     if prompt_path:
-        pf = REC_CONFIGS_DIR / prompt_path
+        pf = GLIMPSE_CONFIGS_DIR / prompt_path
         if pf.exists():
             combined["prompt_content"] = pf.read_text()
     content = yaml.dump(combined, sort_keys=True)
@@ -111,7 +111,7 @@ class AgentCrew:
         self._hashes: dict[str, str] | None = None
 
         # Load agent configs: crew YAML stores either a list of names
-        # (resolved from rec-config/agents/) or inline dicts (legacy)
+        # (resolved from glimpse-config/agents/) or inline dicts (legacy)
         raw_agents = data.get("agents", {})
         if isinstance(raw_agents, list):
             self.agents = self._load_agents_by_name(raw_agents)
@@ -131,9 +131,9 @@ class AgentCrew:
 
     @staticmethod
     def _load_agents_by_name(names: list[str]) -> dict[str, dict]:
-        """Load agent configs from rec-config/agents/{name}.yaml."""
+        """Load agent configs from glimpse-config/agents/{name}.yaml."""
         agents = {}
-        agents_dir = REC_CONFIGS_DIR / "agents"
+        agents_dir = GLIMPSE_CONFIGS_DIR / "agents"
         for name in names:
             agent_path = agents_dir / f"{name}.yaml"
             if agent_path.exists():
@@ -391,9 +391,9 @@ def archive_agent_crew(name: str) -> None:
 
 
 def build_default_crew() -> AgentCrew:
-    """Build the default agent crew from current rec-config/agents/ and ranking/ files."""
-    agents_dir = REC_CONFIGS_DIR / "agents"
-    ranking_path = REC_CONFIGS_DIR / "ranking" / "default.yaml"
+    """Build the default agent crew from current glimpse-config/agents/ and ranking/ files."""
+    agents_dir = GLIMPSE_CONFIGS_DIR / "agents"
+    ranking_path = GLIMPSE_CONFIGS_DIR / "ranking" / "default.yaml"
 
     agents = {}
     for path in sorted(agents_dir.glob("*.yaml")):

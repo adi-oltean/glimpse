@@ -4,7 +4,7 @@ Single source of truth for all pipeline state. Runs on a unix socket.
 All pipeline stages and the web server query this process.
 
 Start:  .venv/bin/python scripts/run_statedb.py
-Socket: rec-data/.statedb.sock
+Socket: glimpse-data/.statedb.sock
 """
 
 import json
@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from starlette.responses import StreamingResponse
 
 from src.state_db import StateDB, STAGES
-from src.config import LOGS_DIR, REC_DATA_DIR
+from src.config import LOGS_DIR, GLIMPSE_DATA_DIR
 
 logging.basicConfig(
     level=logging.INFO,
@@ -28,7 +28,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("statedb")
 
-SOCKET_PATH = REC_DATA_DIR / ".statedb.sock"
+SOCKET_PATH = GLIMPSE_DATA_DIR / ".statedb.sock"
 
 db = StateDB()
 app = FastAPI(title="statedb")
@@ -298,8 +298,8 @@ async def get_errors(stage: str | None = Query(None), limit: int = Query(100)):
 
 @app.get("/sparklines")
 async def get_sparklines():
-    """Sparkline data for all stages. Pre-computed."""
-    return db.get_cache("sparklines")
+    """Use in-memory activity until the first nonempty cache refresh."""
+    return db.get_cache("sparklines") or db.get_sparklines()
 
 
 @app.get("/stage-detail/{stage_name}")
