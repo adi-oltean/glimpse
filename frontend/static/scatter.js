@@ -58,39 +58,7 @@ function cycleAxis(which, dir) {
   pushScatterState();
 }
 
-function drawScatter() {
-  const canvas = document.getElementById('scatter-canvas');
-  if (!canvas || !state.scatter) return;
-
-  // Hard clamp zoom to data bounds before every draw
-  _clampZoom();
-
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const container = canvas.parentElement;
-  const rect = container.getBoundingClientRect();
-  const W = Math.min(rect.width - 24, window.innerWidth - 320);
-  const H = 500;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.style.width = W + 'px';
-  canvas.style.height = H + 'px';
-  ctx.scale(dpr, dpr);
-
-  const axes = state.scatter.axes || [];
-  const xAxis = axes[state.scatterXIdx] || axes[0];
-  const yAxis = axes[state.scatterYIdx] || axes[1] || axes[0];
-
-  // Update labels
-  const xl = document.getElementById('scatter-x-label');
-  const yl = document.getElementById('scatter-y-label');
-  if (xl) xl.textContent = xAxis.label;
-  if (yl) yl.textContent = yAxis.label;
-  const cl = document.getElementById('scatter-color-label');
-  if (cl) cl.textContent = state.scatterColorKey === 'tier' ? 'Screening Tier' : state.scatterColorKey.replace('scores.', '');
-
-  let candidates = state.scatter.candidates || [];
-
+function filterPlotRows(candidates) {
   // Apply ALL filters from the candidate list (list and scatter must stay in sync)
   if (state.recentOnly) {
     const cutoff = Math.floor(Date.now() / 1000) - 90 * 86400;
@@ -122,6 +90,47 @@ function drawScatter() {
       else cat = 'unscored';
       return state.filters.color.includes(cat);
     });
+  }
+
+  return candidates;
+}
+
+function drawScatter() {
+  const canvas = document.getElementById('scatter-canvas');
+  if (!canvas || !state.scatter) return;
+
+  // Hard clamp zoom to data bounds before every draw
+  _clampZoom();
+
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const container = canvas.parentElement;
+  const rect = container.getBoundingClientRect();
+  const W = demo ? rect.width - (window.innerWidth <= 760 ? 14 : 26) : Math.min(rect.width - 24, window.innerWidth - 320);
+  const H = demo && W < 550 ? 325 : 500;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  const axes = state.scatter.axes || [];
+  const xAxis = axes[state.scatterXIdx] || axes[0];
+  const yAxis = axes[state.scatterYIdx] || axes[1] || axes[0];
+
+  // Update labels
+  const xl = document.getElementById('scatter-x-label');
+  const yl = document.getElementById('scatter-y-label');
+  if (xl) xl.textContent = xAxis.label;
+  if (yl) yl.textContent = yAxis.label;
+  const cl = document.getElementById('scatter-color-label');
+  if (cl) cl.textContent = state.scatterColorKey === 'tier' ? 'Screening Tier' : state.scatterColorKey.replace('scores.', '');
+
+  let candidates = state.scatter.candidates || [];
+
+  candidates = filterPlotRows(candidates);
+  if (demo && state.browserMatches) {
+    candidates = candidates.filter(c => state.browserMatches.has(String(c.id)));
   }
 
   const countEl = document.getElementById('scatter-count');
@@ -404,7 +413,7 @@ function drawScatter() {
   let visibleIds = null;
   if (state.scatterFilter && state.scatterFilter.size > 0) {
     visibleIds = state.scatterFilter;
-  } else if (state.query && state.query.length > 0 && state.candidates && state.candidates.length > 0) {
+  } else if (!demo && state.query && state.query.length > 0 && state.candidates && state.candidates.length > 0) {
     const searchIds = new Set(state.candidates.map(c => '' + c.id));
     const scatterIds = candidates.map(c => '' + c.id);
     const overlap = scatterIds.filter(id => searchIds.has(id));
@@ -1129,7 +1138,12 @@ function buildScatterURL(includeZoom) {
     params.set('sel', [...state.scatterFilter].join(','));
   }
   if (state.scatterSelectedId) params.set('dot', state.scatterSelectedId);
-  if (!state.includeInterns) params.set('interns', '0');
+  if (demo) {
+    params.set('interns', state.includeInterns ? '1' : '0');
+    params.set('skiprej', state.skipRejected ? '1' : '0');
+    params.set('recent', state.recentOnly ? '1' : '0');
+    params.set('anon', state.anonymize ? '1' : '0');
+  } else if (!state.includeInterns) params.set('interns', '0');
   if (state.skipRejected) params.set('skiprej', '1');
   if (state.recentOnly) params.set('recent', '1');
   if (state.sortBy && state.sortBy !== 'applied_at:desc') params.set('sort', state.sortBy);
@@ -1142,20 +1156,30 @@ function buildScatterURL(includeZoom) {
   }
 
   const qs = params.toString();
-  return qs ? `/?${qs}` : '/';
+  return viewURL(qs ? `/?${qs}` : '/');
 }
 let _isPopstate = false;
 function pushScatterState() {
   if (_isPopstate) return;
   const url = buildScatterURL(false);
-  if (url !== window.location.pathname + window.location.search) {
+  if (url !== viewURL(currentView())) {
     history.pushState({scatter: true}, '', url);
   }
 }
 
 function restoreFromURL() {
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(currentView().split('?')[1] || '');
   let changed = false;
+  if (demo) {
+    state.includeInterns = false;
+    state.skipRejected = true;
+    state.recentOnly = state.anonymize = false;
+    state.sortBy = 'applied_at:desc';
+    params.delete('crew');
+    if (!/^(eval_score|full_name|applied_at):(asc|desc)$/.test(params.get('sort'))) params.delete('sort');
+    if (!/^[a-zA-Z0-9:._-]+$/.test(params.get('color'))) params.delete('color');
+    if (!/^\d+$/.test(params.get('dot'))) params.delete('dot');
+  }
 
   if (params.has('crew')) { state.crew = params.get('crew'); changed = true; }
   if (params.has('cat')) { state.filters.job_category = params.get('cat').split(',').filter(Boolean); changed = true; }
@@ -1169,6 +1193,12 @@ function restoreFromURL() {
   if (params.has('recent')) { state.recentOnly = params.get('recent') === '1'; changed = true; }
   if (params.has('anon')) { state.anonymize = params.get('anon') === '1'; changed = true; }
   if (params.has('sort')) { state.sortBy = params.get('sort'); changed = true; }
+  if (demo) {
+    document.getElementById('recent-only').checked = state.recentOnly;
+    document.getElementById('skip-rejected').checked = state.skipRejected;
+    document.getElementById('include-interns').checked = state.includeInterns;
+    document.getElementById('anonymize').checked = state.anonymize;
+  }
   if (params.has('color')) { state.scatterColorKey = params.get('color'); changed = true; }
   else { state.scatterColorKey = 'tier'; }
   if (params.has('dot')) { state.scatterSelectedId = params.get('dot'); changed = true; }
@@ -1211,7 +1241,7 @@ function applyPendingAxes() {
   if (state._pendingZoomX && state._pendingZoomY) {
     const xp = state._pendingZoomX.split(',').map(Number);
     const yp = state._pendingZoomY.split(',').map(Number);
-    if (xp.length === 2 && yp.length === 2) {
+    if (xp.length === 2 && yp.length === 2 && [...xp, ...yp].every(Number.isFinite) && xp[0] < xp[1] && yp[0] < yp[1]) {
       state.scatterZoom = {xMin: xp[0], xMax: xp[1], yMin: yp[0], yMax: yp[1]};
     }
     state._pendingZoomX = null;
@@ -1220,8 +1250,8 @@ function applyPendingAxes() {
 }
 
 function shareScatterURL() {
-  const url = window.location.origin + buildScatterURL(true);
-  navigator.clipboard.writeText(url).catch(() => {});
+  const url = new URL(buildScatterURL(true), window.location.href).href;
+  navigator.clipboard?.writeText(url).catch(() => {});
   const toast = document.getElementById('scatter-share-toast');
   const urlInput = document.getElementById('scatter-share-url');
   if (toast && urlInput) {

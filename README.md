@@ -2,7 +2,22 @@
 
 Browse and compare engineering applications in a local web UI. Search résumé text with Typesense, filter by role, inspect score breakdowns and try different rankings. A separate pipeline can import applications from Greenhouse.
 
-## Run the synthetic demo
+## Try the browser demo
+
+The **glimpse-demo** GitHub Pages site runs entirely in a modern browser. Search 3,000 fictional profiles, filter by role and application age, explore the scatter plot and open a résumé. All scores are simulated. The sample dates shift together to keep recent filters useful. Feedback and search history live in memory until you reload. Only display preferences for the axis picker use local storage.
+
+To build a standalone copy, use Python 3.12 or 3.13 and a fresh output directory.
+
+```bash
+./scripts/setup-local.sh
+PYTHONHASHSEED=0 .venv/bin/python -m scripts.build_pages --output dist/pages
+```
+
+Open `dist/pages/index.html` directly, including offline. The browser needs native gzip decompression support. The build generates fresh fixtures in a temporary directory and never uses a local demo checkout or hiring data. No Docker, backend, credentials or API calls are needed to view the file. Import, pipeline monitoring and live actions require the server version.
+
+To update Pages, copy **only** `index.html` and `.nojekyll` to the root of a dedicated site repository, commit and push to its Pages branch. Use a new build directory for each release. The HTML includes the application and Markdown renderer license notices.
+
+## Run the synthetic demo locally
 
 Use Linux or WSL2 with Python 3.12 or 3.13, venv, Bash and a running Docker daemon. From the application checkout run
 

@@ -146,7 +146,21 @@ def _rebuild_scatter_cache(client, coll_name: str, crew: str) -> None:
     # Application age is computed client-side from applied_at (always
     # accurate as time passes; no reindex needed).
 
-    # Axes
+    axes = scatter_axes(all_dims)
+
+    # Write cache
+    cache_dir = GLIMPSE_DATA_DIR / "scatter" / crew
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_file = cache_dir / "cache.msgpack"
+    data = {"candidates": candidates, "axes": axes, "total": len(candidates)}
+    with open(cache_file, "wb") as f:
+        f.write(msgpack.packb(data, use_bin_type=True))
+
+    logger.info("[%s] Scatter cache: %d candidates, %d axes", crew, len(candidates), len(axes))
+
+
+def scatter_axes(all_dims):
+    """Shared axis definitions for the live index and the browser demo."""
     axes = [
         {"key": "eval_score", "label": "Eval Score"},
         {"key": "judge_fit", "label": "Judge: Fit"},
@@ -167,16 +181,7 @@ def _rebuild_scatter_cache(client, coll_name: str, crew: str) -> None:
             continue
         short_agent = agent.replace("advocate-", "").replace("screener-", "scr:")
         axes.append({"key": f"scores.{dim}", "label": f"{short_agent}:{dname}"})
-
-    # Write cache
-    cache_dir = GLIMPSE_DATA_DIR / "scatter" / crew
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_file = cache_dir / "cache.msgpack"
-    data = {"candidates": candidates, "axes": axes, "total": len(candidates)}
-    with open(cache_file, "wb") as f:
-        f.write(msgpack.packb(data, use_bin_type=True))
-
-    logger.info("[%s] Scatter cache: %d candidates, %d axes", crew, len(candidates), len(axes))
+    return axes
 
 
 def run_incremental_index(crew: str = "v2-default", full_first: bool = True,

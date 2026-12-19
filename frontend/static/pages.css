@@ -1,0 +1,27 @@
+.browser-note { margin: 18px 0 4px; padding: 14px 2px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text2); }
+.browser-note strong { color: var(--text); }
+.browser-note p { margin-top: 6px; }
+.main { min-width: 0; }
+@media (max-width: 1100px) {
+  .detail-with-annotations { flex-direction: column; }
+  .annotation-margin { width: 100%; }
+}
+@media (max-width: 760px) {
+  .app { display: block; }
+  .main { margin: 0; padding: 10px; }
+  .sidebar { width: 100%; position: relative; padding: 14px; border-bottom: 1px solid var(--border); }
+  .logo { margin-bottom: 12px; }
+  .sidebar:not(.expanded) > :nth-child(n+3):not(.toggle-filters) { display: none !important; }
+  .toggle-filters { width: 100%; padding: 7px; font-size: 13px; }
+  .stats-bar, .candidate-card > div, #detail-nav > div, .detail-panel > div { flex-wrap: wrap; }
+  .detail-panel, .candidate-card { overflow-wrap: anywhere; padding: 12px; }
+  .scatter-controls { gap: 5px; }
+  .scatter-controls > span[style*="var(--border)"] { display: none; }
+  .scatter-controls .scatter-btn { font-size: 12px; padding: 5px 7px; }
+  #scatter-share-toast { left: 10px; }
+  .axis-picker { max-width: 94%; left: 3% !important; }
+  .scatter-label { width: auto !important; max-width: 145px; }
+  .scatter-container { padding: 6px; }
+  .section { overflow: auto; }
+}
+@media (min-width: 761px) { .toggle-filters { display: none; } }

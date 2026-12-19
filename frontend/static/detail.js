@@ -532,7 +532,12 @@ function renderJudgeAssessment(candidateId) {
 
 // --- Actions ---
 
-async function showDetail(id) {
+function detailURL(id) {
+  const query = buildScatterURL(false).split('?')[1];
+  return viewURL(`/candidate/${id}${query ? '?' + query : ''}`);
+}
+
+async function showDetail(id, push = true) {
   state.view = 'detail';
   state.selectedId = id;
   state.detail = null;
@@ -540,9 +545,7 @@ async function showDetail(id) {
   state.agentFeedback = {};
   state.annotations = [];
   // Preserve full context in detail URL (filters, sort, crew, scatter axes)
-  const detailParams = new URLSearchParams(buildScatterURL(false).replace(/^\/?(\??)/, ''));
-  const qs = detailParams.toString();
-  history.pushState(null, '', `/candidate/${id}${qs ? '?' + qs : ''}`);
+  if (push) history.pushState(null, '', detailURL(id));
   document.getElementById('main').innerHTML = '<div class="loading">Loading candidate...</div>';
   highlightDotForCandidate(id);
   await fetchCandidate(id);
@@ -578,7 +581,7 @@ async function navigateCandidate(direction) {
       state.detail = null;
       state.evaluations = {};
       state.pipelineState = null;
-      history.replaceState(null, '', `/candidate/${c.id}`);
+      history.replaceState(null, '', detailURL(c.id));
 
       // Highlight dot in scatter + ensure visible
       highlightDotForCandidate(c.id);

@@ -36,9 +36,10 @@ function render() {
     if (state.scatterPinned && state.showScatter && state.scatter) {
       main.innerHTML = renderScatterHtml() + renderDetail(state.detail);
       requestAnimationFrame(() => {
+        // A scheduled render can run after Back. Painting must never push history.
+        if (state.view !== 'detail') return;
         drawScatter();
-        if (state.selectedId) selectDot(state.selectedId);
-        else if (state.scatterSelectedId) drawSelection();
+        if (state.scatterSelectedId) drawSelection();
         drawRadarChart(state.selectedId);
       });
     } else {
@@ -62,7 +63,7 @@ function render() {
 }
 
 function renderScatterHtml() {
-  const pinIcon = state.scatterPinned ? '&#128204;' : '&#128203;';
+  const pinIcon = state.scatterPinned ? '&#10003;' : '+';
   const pinLabel = state.scatterPinned ? 'pinned' : 'pin';
   return `
     <div class="scatter-container" id="scatter-container">
@@ -110,7 +111,7 @@ function renderList() {
   if (state.scatterFilter && state.scatterFilter.size > 0) {
     displayCandidates = state.candidates.filter(c => state.scatterFilter.has('' + c.id));
     const showing = Math.min(state.scatterFilter.size, 100);
-    const capNote = state.scatterFilter.size > 100 ? ` (showing ${showing})` : '';
+    const capNote = !demo && state.scatterFilter.size > 100 ? ` (showing ${showing})` : '';
     filterInfo = `<div class="stat"><span class="stat-value">${state.scatterFilter.size}</span> selected in graph${capNote} <button onclick="state.scatterFilter=null;fetchCandidates().then(()=>{render();drawScatter()})" style="background:none;border:1px solid var(--border);color:var(--text2);font-size:10px;padding:1px 6px;border-radius:3px;cursor:pointer;margin-left:4px">clear</button></div>`;
   }
   const cards = displayCandidates.map(c => renderCard(c)).join('');
@@ -268,7 +269,7 @@ function renderSidebar() {
 function showList() {
   state.view = 'list';
   state.detail = null;
-  history.pushState(null, '', '/');
+  history.pushState(null, '', demo ? buildScatterURL(false) : '/');
   render();
 }
 
@@ -297,7 +298,7 @@ function resetAll() {
   if (anon) anon.checked = false;
   state.anonymize = false;
   document.querySelectorAll('[id^="sort-"]').forEach(b => b.classList.remove('active'));
-  const scoreBtn = document.getElementById('sort-score');
+  const scoreBtn = document.getElementById('sort-recent');
   if (scoreBtn) scoreBtn.classList.add('active');
   // Reset scatter state
   state.scatterZoom = null;
@@ -317,7 +318,7 @@ function resetAll() {
   if (overlay) overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
   const tooltip = document.getElementById('scatter-tooltip');
   if (tooltip) tooltip.style.display = 'none';
-  history.pushState(null, '', '/');
+  history.pushState(null, '', viewURL('/'));
   fetchFacets();
   fetchCandidates().then(() => { render(); if (state.scatter) drawScatter(); });
 }
@@ -345,9 +346,16 @@ function toggleFilter(key, value) {
   pushScatterState();
 }
 const SEARCH_HISTORY_KEY = 'glimpse_search_history';
+let demoHistory = [];
+
+function putHistory(items) {
+  if (demo) demoHistory = items;
+  else localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(items));
+}
 const SEARCH_HISTORY_MAX = 15;
 
 function getSearchHistory() {
+  if (demo) return demoHistory;
   try {
     const raw = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]');
     // Dedup (case-insensitive, keep first occurrence)
@@ -368,7 +376,7 @@ function saveSearchTerm(q) {
   history = history.filter(h => h.toLowerCase() !== q.toLowerCase());
   history.unshift(q);
   if (history.length > SEARCH_HISTORY_MAX) history = history.slice(0, SEARCH_HISTORY_MAX);
-  localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history));
+  putHistory(history);
 }
 
 function showSearchHistory() {
@@ -385,10 +393,10 @@ function showSearchHistory() {
     <span style="cursor:pointer" onclick="clearSearchHistory(event)">clear</span>
   </div>`;
   for (const term of history) {
-    const safe = term.replace(/'/g, "\\'");
+    const safe = escHtml(JSON.stringify(term));
     html += `<div class="ac-item" style="padding:2px 10px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.03);display:flex;justify-content:space-between;align-items:center">
-      <span onmousedown="applySearchFilter('${safe}')" style="font-size:12px;color:var(--text);flex:1">${escHtml(term)}</span>
-      <span onmousedown="removeSearchHistoryItem(event,'${safe}')" style="font-size:10px;color:var(--text2);padding:2px 4px;cursor:pointer">&#x2715;</span>
+      <span onmousedown="applySearchFilter(${safe})" style="font-size:12px;color:var(--text);flex:1">${escHtml(term)}</span>
+      <span onmousedown="removeSearchHistoryItem(event,${safe})" style="font-size:10px;color:var(--text2);padding:2px 4px;cursor:pointer">&#x2715;</span>
     </div>`;
   }
   ac.style.display = 'block';
@@ -397,7 +405,7 @@ function showSearchHistory() {
 
 function clearSearchHistory(e) {
   if (e) { e.stopPropagation(); e.preventDefault(); }
-  localStorage.removeItem(SEARCH_HISTORY_KEY);
+  putHistory([]);
   const ac = document.getElementById('search-autocomplete');
   if (ac) ac.style.display = 'none';
 }
@@ -406,7 +414,7 @@ function removeSearchHistoryItem(e, term) {
   e.stopPropagation(); e.preventDefault();
   let history = getSearchHistory();
   history = history.filter(h => h !== term);
-  localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history));
+  putHistory(history);
   showSearchHistory(); // re-render
 }
 let searchTimeout;
@@ -540,8 +548,8 @@ function setSort(sortBy) {
   state.page = 1;
   // Update button states
   document.querySelectorAll('[id^="sort-"]').forEach(btn => btn.classList.remove('active'));
-  if (sortBy.includes('score_') && sortBy.includes(':desc')) document.getElementById('sort-score-desc')?.classList.add('active');
-  else if (sortBy.includes('score_') && sortBy.includes(':asc')) document.getElementById('sort-score-asc')?.classList.add('active');
+  if (sortBy.includes('score:') && sortBy.includes(':desc')) document.getElementById('sort-score-desc')?.classList.add('active');
+  else if (sortBy.includes('score:') && sortBy.includes(':asc')) document.getElementById('sort-score-asc')?.classList.add('active');
   else if (sortBy.includes('applied_at:desc')) document.getElementById('sort-recent')?.classList.add('active');
   else if (sortBy.includes('applied_at:asc')) document.getElementById('sort-oldest')?.classList.add('active');
   else if (sortBy.includes('full_name')) document.getElementById('sort-name')?.classList.add('active');

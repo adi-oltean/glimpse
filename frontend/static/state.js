@@ -4,6 +4,24 @@
  */
 
 const API = '/api';
+const demo = document.body.dataset.browser ? browserDemo : null;
+const apiFetch = demo ? demo.request : window.fetch.bind(window);
+
+// Static pages keep navigation in the fragment, so refresh and deep links
+// work on any project path, including a local copy opened with file://.
+function viewURL(path) {
+  return demo ? '#' + path : path;
+}
+
+function currentView() {
+  return demo ? location.hash.slice(1) || '/' : location.pathname + location.search;
+}
+
+function candidateRoute() {
+  const match = currentView().match(/^\/candidate\/(\d+)(?:\?|$)/);
+  return match && (!demo || demo.has(match[1])) ? match : null;
+}
+
 let state = {
   candidates: [],
   total: 0,

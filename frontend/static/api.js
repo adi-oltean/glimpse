@@ -3,6 +3,11 @@
 // --- API calls ---
 
 async function fetchCandidates() {
+  if (demo) {
+    demo.list();
+    if (!_skipRenderOnFetch) render();
+    return;
+  }
   const params = new URLSearchParams({
     page: state.page,
     per_page: state.perPage,
@@ -19,7 +24,7 @@ async function fetchCandidates() {
       per_page: fetchIds.length,
       page: 1,
     });
-    const resp = await fetch(`${API}/search?${scatterParams}`);
+    const resp = await apiFetch(`${API}/search?${scatterParams}`);
     const sdata = await resp.json();
     state.candidates = sdata.candidates || [];
     state.total = sdata.total || state.candidates.length;
@@ -49,7 +54,7 @@ async function fetchCandidates() {
     url = `${API}/candidates?${params}`;
   }
 
-  const resp = await fetch(url);
+  const resp = await apiFetch(url);
   if (resp.status === 503) {
     const err = await resp.json();
     document.getElementById('main').innerHTML = `
@@ -81,7 +86,7 @@ async function fetchFacets() {
         per_page: 1,
         crew: state.crew,
       });
-      const resp = await fetch(`${API}/search?${params}`);
+      const resp = await apiFetch(`${API}/search?${params}`);
       const data = await resp.json();
       // Convert search format [{field_name, counts}] to dict {field: [{value,count}]}
       facets = {};
@@ -90,7 +95,7 @@ async function fetchFacets() {
       }
     } else {
       // Full unfiltered facets
-      const resp = await fetch(`${API}/facets?crew=${state.crew}`);
+      const resp = await apiFetch(`${API}/facets?crew=${state.crew}`);
       const data = await resp.json();
       facets = data.facets || {};
     }
@@ -122,14 +127,14 @@ async function fetchFacets() {
 let _skipRenderOnFetch = false;
 
 async function fetchCandidate(id) {
-  const resp = await fetch(`${API}/candidates/${id}`);
+  const resp = await apiFetch(`${API}/candidates/${id}`);
   state.detail = await resp.json();
   // Fetch evaluations, feedback, and pipeline state in parallel
   try {
     const [evalResp, fbResp, psResp] = await Promise.all([
-      fetch(`${API}/candidates/${id}/evaluations?crew=${state.crew}`),
-      fetch(`${API}/candidates/${id}/agent-feedback`),
-      fetch(`${API}/candidates/${id}/pipeline-state?crew=${state.crew}`),
+      apiFetch(`${API}/candidates/${id}/evaluations?crew=${state.crew}`),
+      apiFetch(`${API}/candidates/${id}/agent-feedback`),
+      apiFetch(`${API}/candidates/${id}/pipeline-state?crew=${state.crew}`),
     ]);
     if (evalResp.ok) state.evaluations = await evalResp.json();
     if (fbResp.ok) {
@@ -155,7 +160,7 @@ async function fetchAutocomplete(q) {
   const ac = document.getElementById('search-autocomplete');
   if (!ac) return;
   try {
-    const resp = await fetch(`${API}/search?q=${encodeURIComponent(q)}&per_page=10&crew=${state.crew}`);
+    const resp = await apiFetch(`${API}/search?q=${encodeURIComponent(q)}&per_page=10&crew=${state.crew}`);
     const data = await resp.json();
     const hits = data.candidates || data.hits || [];
     if (!hits.length) { ac.style.display = 'none'; return; }
@@ -247,7 +252,7 @@ async function loadResume(candidateId) {
 
   // Try MD version first
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/resume/md`);
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/resume/md`);
     if (resp.ok) {
       const data = await resp.json();
       if (data.markdown) {
@@ -279,7 +284,7 @@ async function loadResume(candidateId) {
 
   // Fallback to raw text
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/resume`);
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/resume`);
     if (resp.ok) {
       const data = await resp.json();
       let txt = data.text || 'No resume text available';
@@ -307,7 +312,7 @@ function pollStatus() {
   clearInterval(statusPollTimer);
   statusPollTimer = setInterval(async () => {
     try {
-      const resp = await fetch('/api/status');
+      const resp = await apiFetch('/api/status');
       const data = await resp.json();
       const el = document.getElementById('status-info');
       if (el) {
@@ -325,7 +330,7 @@ function pollStatus() {
 
 async function loadAnnotations(candidateId) {
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/annotations`);
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/annotations`);
     const data = await resp.json();
     state.annotations = data.annotations || [];
   } catch (e) {
@@ -336,7 +341,7 @@ async function loadAnnotations(candidateId) {
 
 async function loadAgentFeedback(candidateId) {
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/agent-feedback`);
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`);
     const data = await resp.json();
     state.agentFeedback = data.feedbacks || {};
   } catch (e) {
@@ -346,7 +351,7 @@ async function loadAgentFeedback(candidateId) {
 
 async function loadPreferences(candidateId) {
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/preferences`);
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/preferences`);
     const data = await resp.json();
     const container = document.getElementById('pref-list');
     if (!container) return;
@@ -358,7 +363,7 @@ async function loadPreferences(candidateId) {
     }
     const cid = data.candidate_id;
     container.innerHTML = signals.map((s, idx) => {
-      const sel = s.selection ? `"${s.selection.substring(0, 100)}${s.selection.length > 100 ? '...' : ''}"` : '';
+      const sel = s.selection ? `"${escHtml(s.selection.substring(0, 100))}${s.selection.length > 100 ? '...' : ''}"` : '';
       const note = s.note ? `<div style="margin-top:3px;color:var(--text)">${escHtml(s.note)}</div>` : '';
       return `<div class="pref-item pref-item-${s.signal}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start">
@@ -377,7 +382,7 @@ async function loadPreferences(candidateId) {
 async function fetchScatterData() {
   try {
     // Fast load: dots without scores (~500KB, instant render)
-    const resp = await fetch(`${API}/scatter?mode=fast&crew=${state.crew}`);
+    const resp = await apiFetch(`${API}/scatter?mode=fast&crew=${state.crew}`);
     state.scatter = await resp.json();
     // Initialize empty scores for each candidate
     for (const c of (state.scatter.candidates || [])) {
@@ -401,8 +406,9 @@ async function fetchScatterData() {
     applyPendingAxes();
     if (state.view === 'list') render();
 
+    if (demo) return; // The standalone file already includes all scores.
     // Background: load scores for dimension axes
-    fetch(`${API}/scatter?mode=scores&crew=${state.crew}`).then(r => r.json()).then(scoresMap => {
+    apiFetch(`${API}/scatter?mode=scores&crew=${state.crew}`).then(r => r.json()).then(scoresMap => {
       for (const c of (state.scatter.candidates || [])) {
         const s = scoresMap['' + c.id];
         if (s) c.scores = s;

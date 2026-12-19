@@ -3,7 +3,7 @@
 async function rejectCandidate(candidateId) {
   if (!await _inlineConfirm('Reject in Greenhouse?')) return;
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/reject`, {method: 'POST'});
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/reject`, {method: 'POST'});
     if (resp.ok) {
       _inlineSuccess('Rejected in Greenhouse');
       // Update local state immediately (don't wait for GH sync)
@@ -33,7 +33,7 @@ async function rejectCandidate(candidateId) {
 async function unrejectCandidate(candidateId) {
   if (!await _inlineConfirm('Unreject in Greenhouse?')) return;
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/unreject`, {method: 'POST'});
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/unreject`, {method: 'POST'});
     if (resp.ok) {
       _inlineSuccess('Unrejected in Greenhouse');
       if (state.detail && state.detail.applications) {
@@ -61,7 +61,7 @@ async function unrejectCandidate(candidateId) {
 async function advanceCandidate(candidateId) {
   if (!await _inlineConfirm('Advance to next stage?')) return;
   try {
-    const resp = await fetch(`${API}/candidates/${candidateId}/advance`, {method: 'POST'});
+    const resp = await apiFetch(`${API}/candidates/${candidateId}/advance`, {method: 'POST'});
     if (resp.ok) {
       _inlineSuccess('Advanced in Greenhouse');
       await fetchCandidate(candidateId);
@@ -112,7 +112,7 @@ async function createAnnotation(type, anchorType, anchorRef, value, agentName, y
     }
   }
 
-  await fetch(`${API}/candidates/${candidateId}/annotations`, {
+  await apiFetch(`${API}/candidates/${candidateId}/annotations`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ type, anchor_type: anchorType, anchor_ref: anchorRef, value, agent_name: agentName || '' }),
@@ -129,14 +129,14 @@ async function createAnnotation(type, anchorType, anchorRef, value, agentName, y
 }
 
 async function deleteAnnotation(candidateId, annotationId) {
-  await fetch(`${API}/candidates/${candidateId}/annotations/${annotationId}`, { method: 'DELETE' });
+  await apiFetch(`${API}/candidates/${candidateId}/annotations/${annotationId}`, { method: 'DELETE' });
   loadAnnotations(candidateId);
 }
 
 // --- Agent score feedback ---
 
 async function submitDimFeedback(candidateId, agentName, dimension, agentScore, userScore) {
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, dimension, agent_score: agentScore, user_score: userScore, comment: '' }),
@@ -147,7 +147,7 @@ async function submitDimFeedback(candidateId, agentName, dimension, agentScore, 
 }
 
 async function submitOverallFeedback(candidateId, agentName, agentScore, userScore) {
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, agent_score: agentScore, user_score: userScore }),
@@ -158,11 +158,11 @@ async function submitOverallFeedback(candidateId, agentName, agentScore, userSco
 }
 
 async function promptOverallComment(candidateId, agentName, agentScore) {
+  const slider = event.target.parentElement.querySelector('input[type=range]');
   const comment = await _inlineInput('Comment on this agent\'s evaluation (Ctrl+Enter to submit):');
   if (comment === null) return;
-  const slider = event.target.parentElement.querySelector('input[type=range]');
   const userScore = slider ? parseFloat(slider.value) : agentScore;
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, agent_score: agentScore, user_score: userScore, comment }),
@@ -177,7 +177,7 @@ async function promptDimComment(candidateId, agentName, dimension, agentScore) {
   if (comment === null) return;
   const slider = document.querySelector(`input[onchange*="${dimension}"][onchange*="${agentName}"]`);
   const userScore = slider ? parseFloat(slider.value) : agentScore;
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, dimension, agent_score: agentScore, user_score: userScore, comment }),
@@ -190,7 +190,7 @@ async function promptDimComment(candidateId, agentName, dimension, agentScore) {
 async function promptFlagFeedback(candidateId, agentName, flagIndex) {
   const comment = await _inlineInput('Feedback on this red flag (Ctrl+Enter to submit):');
   if (comment === null) return;
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, dimension: `red_flag_${flagIndex}`, agent_score: 0, user_score: 0, comment }),
@@ -201,7 +201,7 @@ async function promptFlagFeedback(candidateId, agentName, flagIndex) {
 }
 
 async function resetDimFeedback(candidateId, agentName, dimension, agentScore) {
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, dimension, agent_score: agentScore, user_score: agentScore, comment: '' }),
@@ -212,7 +212,7 @@ async function resetDimFeedback(candidateId, agentName, dimension, agentScore) {
 
 async function resetOverallFeedback(candidateId, agentName) {
   // Delete the whole feedback file for this agent
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback/${agentName}`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback/${agentName}`, {
     method: 'DELETE',
   });
   await loadAgentFeedback(candidateId);
@@ -222,7 +222,7 @@ async function resetOverallFeedback(candidateId, agentName) {
 async function clearOverallComment(candidateId, agentName, agentScore) {
   const slider = document.querySelector(`[onchange*="${agentName}"][onchange*="submitOverallFeedback"]`);
   const userScore = slider ? parseFloat(slider.value) : agentScore;
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, agent_score: agentScore, user_score: userScore, comment: '' }),
@@ -232,7 +232,7 @@ async function clearOverallComment(candidateId, agentName, agentScore) {
 }
 
 async function clearDimComment(candidateId, agentName, dimension, agentScore) {
-  await fetch(`${API}/candidates/${candidateId}/agent-feedback`, {
+  await apiFetch(`${API}/candidates/${candidateId}/agent-feedback`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ agent_name: agentName, dimension, agent_score: agentScore, user_score: agentScore, comment: '' }),
@@ -298,7 +298,7 @@ async function sendPreference(signal) {
   const selection = toolbar.dataset.selection;
   toolbar.classList.remove('visible');
 
-  await fetch(`${API}/candidates/${candidateId}/preference`, {
+  await apiFetch(`${API}/candidates/${candidateId}/preference`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ selection, signal, section: '' }),
@@ -320,7 +320,7 @@ async function sendPreferenceWithComment() {
   const note = await _inlineInput('Comment on this section (Ctrl+Enter to submit):');
   if (note === null) return; // cancelled
 
-  await fetch(`${API}/candidates/${candidateId}/preference`, {
+  await apiFetch(`${API}/candidates/${candidateId}/preference`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ selection, signal: 'comment', note, section: '' }),
@@ -331,7 +331,7 @@ async function sendPreferenceWithComment() {
 }
 
 async function deletePreference(candidateId, index) {
-  await fetch(`${API}/candidates/${candidateId}/preference/${index}`, {
+  await apiFetch(`${API}/candidates/${candidateId}/preference/${index}`, {
     method: 'DELETE',
   });
   loadPreferences(candidateId);

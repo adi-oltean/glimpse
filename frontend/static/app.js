@@ -352,9 +352,19 @@ document.addEventListener('click', function(e) {
 });
 
 // --- Init ---
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  if (demo) {
+    try {
+      await demo.init();
+    } catch (error) {
+      console.error(error);
+      document.getElementById('main').textContent =
+        'Cannot open the embedded demo. Try a current browser with gzip decompression support.';
+      return;
+    }
+  }
   // Load available crews
-  fetch(`${API}/agent-crews`).then(r => r.json()).then(data => {
+  apiFetch(`${API}/agent-crews`).then(r => r.json()).then(data => {
     state.crews = (data.sets || []).filter(s => !s.archived);
     if (state.crews.length && !state.crews.find(c => c.name === state.crew)) {
       state.crew = state.crews[0].name;
@@ -365,7 +375,7 @@ document.addEventListener('DOMContentLoaded', () => {
   fetchFacets();
 
   // Load reputation data for tag shading
-  fetch(`${API}/reputation`).then(r => r.json()).then(data => {
+  apiFetch(`${API}/reputation`).then(r => r.json()).then(data => {
     state.reputation = data;
   }).catch(() => {});
 
@@ -375,9 +385,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   // Route based on URL
-  const match = window.location.pathname.match(/^\/candidate\/(\d+)$/);
+  const match = candidateRoute();
   if (match) {
-    showDetail(match[1]);
+    showDetail(match[1], false);
   } else {
     fetchCandidates();
     if (state.showScatter) fetchScatterData();
@@ -387,13 +397,14 @@ document.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('popstate', () => {
   _isPopstate = true;
   try {
-    const match = window.location.pathname.match(/^\/candidate\/(\d+)$/);
+    const match = candidateRoute();
     if (match) {
-      showDetail(match[1]).finally(() => { _isPopstate = false; });
+      showDetail(match[1], false).finally(() => { _isPopstate = false; });
     } else {
       state.view = 'list';
       state.detail = null;
       restoreFromURL();
+      if (demo) fetchFacets();
       // Clear tooltip/overlay when going back to no-dot state
       if (!state.scatterSelectedId) {
         const overlay = document.getElementById('scatter-overlay');
