@@ -24,6 +24,7 @@ def test_demo(tmp_path):
     assert len(list((data / "candidates").iterdir())) == 4
     assert generate(output).returncode != 0
 
+    from scripts.generate_demo import NOTICE
     from src.agent_crews import load_agent_crew
     from src.models.candidate import load_candidate_yaml
     from src.search.incremental_index import _add_crew_scores
@@ -31,6 +32,13 @@ def test_demo(tmp_path):
     crew = load_agent_crew("v2-default")
     for directory in (data / "candidates").iterdir():
         profile = load_candidate_yaml(directory / "profile.yaml")
+        assert profile.first_name.endswith(" Demo")
+        assert profile.last_name.startswith("Example-")
+        assert "synthetic" in profile.tags
+        for suffix in ("md", "txt"):
+            resume = (directory / f"resume.{suffix}").read_text()
+            assert NOTICE in resume.splitlines()[2]
+            assert f"{profile.first_name} {profile.last_name}" in resume.splitlines()[0]
         assert profile.email.endswith("@example.invalid")
         assert not profile.greenhouse_url and not profile.phone
         state = yaml.safe_load((directory / "state.yaml").read_text())
@@ -43,6 +51,7 @@ def test_demo(tmp_path):
             assert record["model"] == "simulated"
         doc = candidate_to_document(profile)
         _add_crew_scores(doc, state, crew.name)
+        assert " Demo Example-" in doc["full_name"]
         assert doc["eval_score"] == doc["judge_fit"]
 
 
@@ -79,3 +88,45 @@ def test_no_partial_output(tmp_path):
     assert generate(tmp_path).returncode != 0
     assert not (tmp_path / "glimpse-config").exists()
     assert sentinel.read_text() == "untouched"
+
+
+def test_large_demo_history_and_scores():
+    """Exercise the default distribution without writing 33,000 files in CI."""
+    from datetime import date, timedelta
+    from random import Random
+
+    from scripts.generate_demo import (
+        DEFAULT_COUNT, MAX_COUNT, application_times, simulated_scores, tier,
+    )
+
+    assert DEFAULT_COUNT == 3000 <= MAX_COUNT
+    rng = Random(42)
+    as_of = date(2026, 12, 18)
+    times = application_times(DEFAULT_COUNT, as_of, rng)
+    assert times == application_times(DEFAULT_COUNT, as_of, Random(42))
+    assert len(times) == DEFAULT_COUNT
+    assert times == sorted(times)
+    assert times[-1].date() == as_of
+    assert times[-1] - times[0] == timedelta(days=729)
+    assert len({t.date() for t in times}) > 600
+    recent = sum(times[-1] - t < timedelta(days=90) for t in times)
+    assert 750 < recent < 1500
+    assert application_times(1, as_of, rng) == [times[-1]]
+
+    scores = [simulated_scores(rng, n % 4) for n in range(DEFAULT_COUNT)]
+    for reviews, judge in scores:
+        assert all(1 <= value <= 10 for value in (*reviews.values(), *judge.values()))
+    for axis in ("fit", "smart", "hardworking", "trust"):
+        values = [judge[axis] for _, judge in scores]
+        assert len(set(values)) > 75
+        assert {tier(v) for v in values} == {"below_average", "average", "above_average", "top"}
+
+
+def test_demo_generation_is_reproducible(tmp_path):
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert generate(first).returncode == generate(second).returncode == 0
+
+    def contents(root):
+        return {f.relative_to(root): f.read_bytes() for f in root.rglob("*") if f.is_file()}
+
+    assert contents(first) == contents(second)

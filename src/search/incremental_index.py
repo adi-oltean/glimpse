@@ -10,7 +10,7 @@ Usage:
 import logging
 import time
 
-from src.config import CANDIDATES_DIR, load_job_configs
+from src.config import CANDIDATES_DIR, DEMO_MODE, load_job_configs
 from src.candidate_paths import CANDIDATES_BASE, profile_path, get_resume_text
 from src.models.candidate import load_all_candidates
 from src.search.typesense_client import get_typesense_client, ensure_collection, collection_name
@@ -277,7 +277,9 @@ def run_incremental_index(crew: str = "v2-default", full_first: bool = True,
                     errors += len(batch)
                 batch = []
                 logger.info("[%s] Indexed %d so far...", crew, indexed)
-                time.sleep(BATCH_DELAY)
+                # The one-shot demo owns its disposable Typesense server.
+                if not (once and DEMO_MODE):
+                    time.sleep(BATCH_DELAY)
 
         # Flush remaining
         if batch and not should_stop("indexing"):

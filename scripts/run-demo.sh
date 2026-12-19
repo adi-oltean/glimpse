@@ -43,7 +43,7 @@ from src.statedb_client import is_available
 
 url = "http://127.0.0.1:" + os.environ["TYPESENSE_PORT"] + "/health"
 with httpx.Client(trust_env=False, timeout=1) as client:
-    for _ in range(120):
+    for _ in range(480):
         try:
             if is_available() and client.get(url).is_success:
                 break
@@ -51,12 +51,14 @@ with httpx.Client(trust_env=False, timeout=1) as client:
             pass
         time.sleep(.25)
     else:
-        raise SystemExit("Demo services did not become ready within 30 seconds")
+        raise SystemExit("Demo services did not become ready within 120 seconds")
 
 from src.ranking_stage import run_rankings
 from src.search.incremental_index import run_incremental_index
+print("Ranking the generated profiles...", flush=True)
 if not run_rankings():
     raise SystemExit("The example dataset has no scores")
+print("Indexing résumés and building the scatter plot...", flush=True)
 run_incremental_index(once=True)
 PY
 "$python" -m uvicorn src.api.main:app --host 127.0.0.1 --port "${DEMO_PORT:-8001}"

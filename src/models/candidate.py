@@ -8,6 +8,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field
 
+from src.yaml_io import load_yaml
+
 logger = logging.getLogger(__name__)
 
 
@@ -206,7 +208,7 @@ class CandidateSearchDoc(BaseModel):
 
 def load_candidate_yaml(path: Path) -> Candidate:
     with open(path) as f:
-        data = yaml.safe_load(f)
+        data = load_yaml(f)
     if not data:
         raise ValueError(f"Empty YAML file: {path}")
     return Candidate(**data)

@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from src.config import GLIMPSE_DATA_DIR
+from src.yaml_io import load_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +108,7 @@ def _locked_read_write(path: Path, fn):
         data = {}
         if path.exists():
             with open(path) as f:
-                data = yaml.safe_load(f.read()) or {}
+                data = load_yaml(f) or {}
 
         # Apply update
         result = fn(data)
@@ -130,7 +131,7 @@ def load_state(candidate_id: int) -> dict:
     path = _state_path(candidate_id)
     if path.exists():
         with open(path) as f:
-            data = yaml.safe_load(f)
+            data = load_yaml(f)
         return data if data else {}
     return {}
 
@@ -179,7 +180,7 @@ def get_aggregate_stats() -> dict:
         total += 1
         try:
             with open(state_file) as f:
-                state = yaml.safe_load(f) or {}
+                state = load_yaml(f) or {}
         except Exception:
             continue
 

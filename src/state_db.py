@@ -29,6 +29,7 @@ from pathlib import Path
 import yaml
 
 from src.config import GLIMPSE_DATA_DIR
+from src.yaml_io import load_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -365,7 +366,7 @@ class StateDB:
                         try:
                             cid = int(cdir.name)
                             with open(state_file) as f:
-                                state = yaml.safe_load(f) or {}
+                                state = load_yaml(f) or {}
                             self._candidates[cid] = state
                         except Exception:
                             pass
@@ -423,7 +424,7 @@ class StateDB:
                 continue
             try:
                 with open(state_file) as f:
-                    disk_state = yaml.safe_load(f) or {}
+                    disk_state = load_yaml(f) or {}
                 cached_hash = self._candidates[cid].get("index_hash", "")
                 disk_hash = disk_state.get("index_hash", "")
                 if cached_hash and disk_hash and cached_hash != disk_hash:
@@ -492,7 +493,7 @@ class StateDB:
             if path.exists():
                 try:
                     with open(path) as f:
-                        state = yaml.safe_load(f) or {}
+                        state = load_yaml(f) or {}
                     with self._lock:
                         self._candidates[cid] = state
                     reloaded += 1

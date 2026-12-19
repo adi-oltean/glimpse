@@ -14,9 +14,8 @@ import json
 import logging
 from pathlib import Path
 
-import yaml
-
 from src.config import GLIMPSE_DATA_DIR
+from src.yaml_io import load_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +39,7 @@ def load_evaluations(candidate_id: int, crew: str = DEFAULT_CREW,
         state_file = cdir / "state.yaml"
         if state_file.exists():
             with open(state_file) as f:
-                state = yaml.safe_load(f) or {}
+                state = load_yaml(f) or {}
         else:
             return []
 
@@ -59,7 +58,7 @@ def load_evaluations(candidate_id: int, crew: str = DEFAULT_CREW,
             continue
         try:
             with open(full_path) as f:
-                data = yaml.safe_load(f)
+                data = load_yaml(f)
             if data:
                 evaluations.append(data)
         except Exception as e:
@@ -83,7 +82,7 @@ def load_scores(candidate_id: int, crew: str = DEFAULT_CREW,
         state_file = cdir / "state.yaml"
         if state_file.exists():
             with open(state_file) as f:
-                state = yaml.safe_load(f) or {}
+                state = load_yaml(f) or {}
         else:
             return {}
 
@@ -134,7 +133,7 @@ def agents_needing_eval(candidate_id: int, agent_names: list[str],
         state_file = cdir / "state.yaml"
         if state_file.exists():
             with open(state_file) as f:
-                state = yaml.safe_load(f) or {}
+                state = load_yaml(f) or {}
         else:
             return list(agent_names)
 
